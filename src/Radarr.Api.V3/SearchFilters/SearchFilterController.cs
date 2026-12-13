@@ -6,6 +6,10 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Languages;
+using NzbDrone.Core.Parser;
+using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Profiles.Releases;
 using NzbDrone.Core.SearchFilters;
 using Radarr.Http;
@@ -17,11 +21,14 @@ namespace Radarr.Api.V3.SearchFilters
     [V3ApiController]
     public class SearchFilterController : RestController<SearchFilterResource>
     {
+        private const double BytesPerGb = 1024d * 1024d * 1024d;
         private readonly ISearchFilterService _searchFilterService;
+        private readonly ISearchFilterEvaluator _searchFilterEvaluator;
 
-        public SearchFilterController(ISearchFilterService searchFilterService)
+        public SearchFilterController(ISearchFilterService searchFilterService, ISearchFilterEvaluator searchFilterEvaluator)
         {
             _searchFilterService = searchFilterService;
+            _searchFilterEvaluator = searchFilterEvaluator;
 
             SharedValidator.RuleFor(c => c.Name).NotEmpty();
             SharedValidator.RuleFor(c => c.Name)
@@ -108,6 +115,96 @@ namespace Radarr.Api.V3.SearchFilters
             _searchFilterService.Delete(id);
 
             return TypedResults.Ok();
+        }
+
+        [HttpPost("test")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        public Results<Ok<SearchFilterTestResultResource>, BadRequest<string>> Test([FromBody] SearchFilterTestRequestResource request)
+        {
+            if (request?.Filter == null || request.ReleaseTitle.IsNullOrWhiteSpace())
+            {
+                return TypedResults.BadRequest("Release title and filter are required.");
+            }
+
+            var parsedMovieInfo = NzbDrone.Core.Parser.Parser.ParseMovieTitle(request.ReleaseTitle) ??
+                new ParsedMovieInfo
+                {
+                    Quality = QualityParser.ParseQuality(request.ReleaseTitle),
+                    Languages = LanguageParser.ParseLanguages(request.ReleaseTitle),
+                    ReleaseGroup = ReleaseGroupParser.ParseReleaseGroup(request.ReleaseTitle)
+                };
+
+            var languages = parsedMovieInfo.Languages ?? LanguageParser.ParseLanguages(request.ReleaseTitle) ?? new List<Language>();
+            var sizeBytes = (long)((request.SizeGb ?? 10d) * BytesPerGb);
+            var publishDate = DateTime.UtcNow.AddDays(-(request.AgeDays ?? 1));
+
+            var releaseInfo = request.Protocol == DownloadProtocol.Torrent
+                ? (ReleaseInfo)new TorrentInfo
+                {
+                    Title = request.ReleaseTitle,
+                    DownloadProtocol = DownloadProtocol.Torrent,
+                    Size = sizeBytes,
+                    PublishDate = publishDate,
+                    Seeders = request.Seeders ?? 10,
+                    IndexerFlags = request.Freeleech ? IndexerFlags.G_Freeleech : 0,
+                    IndexerId = request.IndexerId
+                }
+                : new ReleaseInfo
+                {
+                    Title = request.ReleaseTitle,
+                    DownloadProtocol = request.Protocol,
+                    Size = sizeBytes,
+                    PublishDate = publishDate,
+                    IndexerFlags = request.Freeleech ? IndexerFlags.G_Freeleech : 0,
+                    IndexerId = request.IndexerId
+                };
+
+            var remoteMovie = new RemoteMovie
+            {
+                Release = releaseInfo,
+                ParsedMovieInfo = parsedMovieInfo,
+                Languages = languages
+            };
+
+            var media = remoteMovie.MediaAttributes;
+            var result = new SearchFilterTestResultResource
+            {
+                Resolution = parsedMovieInfo.Quality?.Quality?.Resolution ?? 0,
+                Source = parsedMovieInfo.Quality?.Quality?.Source.ToString(),
+                VideoCodec = media?.VideoCodec,
+                AudioCodec = media?.AudioCodec,
+                AudioChannels = media?.AudioChannels,
+                HdrFormats = media?.HdrFormats ?? new List<string>(),
+                Languages = languages.Select(l => l.Name).ToList(),
+                Edition = parsedMovieInfo.Edition,
+                ReleaseGroup = parsedMovieInfo.ReleaseGroup
+            };
+
+            var requiredTerms = request.Filter.Criteria?.RequiredTerms;
+            var ignoredTerms = request.Filter.Criteria?.IgnoredTerms;
+            var hasInvalidTerms = (requiredTerms != null && !requiredTerms.All(IsValidTerm)) ||
+                                  (ignoredTerms != null && !ignoredTerms.All(IsValidTerm));
+
+            if (hasInvalidTerms)
+            {
+                result.Matched = false;
+                result.EffectiveAction = "invalid";
+                result.Reason = "Contains an invalid regular expression or unsupported modifier.";
+
+                return TypedResults.Ok(result);
+            }
+
+            var filterModel = request.Filter.ToModel();
+            var evaluation = _searchFilterEvaluator.Evaluate(remoteMovie, filterModel);
+
+            result.Matched = evaluation.IsMatch;
+            result.Reason = evaluation.FailureReason;
+            result.EffectiveAction = evaluation.IsMatch
+                ? "accept"
+                : (filterModel.Action == SearchFilterAction.Hide ? "hide" : "reject");
+
+            return TypedResults.Ok(result);
         }
     }
 }

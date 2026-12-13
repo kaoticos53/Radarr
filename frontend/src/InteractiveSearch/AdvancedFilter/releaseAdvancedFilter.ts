@@ -1,4 +1,8 @@
 import { filterTypes } from 'Helpers/Props';
+import {
+  DEFAULT_SEARCH_FILTER,
+  SearchFilter,
+} from 'Settings/SearchFilters/SearchFilter';
 import Release from 'typings/Release';
 
 export interface ReleaseAdvancedFilterState {
@@ -626,4 +630,50 @@ export function convertAdvancedFilterToCustomFilters(
   }
 
   return filters;
+}
+
+export function convertAdvancedFilterToSearchFilter(
+  state: ReleaseAdvancedFilterState,
+  selectedSearchIndexerIds: number[] = []
+): Omit<SearchFilter, 'id'> {
+  const trimmedSearch = state.searchText.trim();
+  const requiredTerms = trimmedSearch
+    ? [state.isRegex ? `/${trimmedSearch}/i` : trimmedSearch]
+    : [];
+
+  const mergedIndexerIds = Array.from(
+    new Set([...(state.indexerIds || []), ...(selectedSearchIndexerIds || [])])
+  );
+
+  return {
+    ...DEFAULT_SEARCH_FILTER,
+    name: '',
+    enabled: true,
+    action: 'hide',
+    indexerIds: mergedIndexerIds,
+    tags: [],
+    criteria: {
+      ...DEFAULT_SEARCH_FILTER.criteria,
+      resolutions: [...state.resolutions],
+      sources: [...state.sources],
+      videoCodecs: [...state.videoCodecs],
+      audioCodecs: [...state.audioCodecs],
+      audioChannels: [],
+      hdrFormats: [...state.hdrFormats],
+      languages: [...state.languages],
+      edition: state.edition.trim(),
+      releaseGroup: state.releaseGroup.trim(),
+      minSizeGb: state.minSizeGb,
+      maxSizeGb: state.maxSizeGb,
+      minSeeders: state.minSeeders,
+      maxAgeDays: state.maxAgeDays,
+      protocol:
+        state.protocol === 'usenet' || state.protocol === 'torrent'
+          ? state.protocol
+          : null,
+      freeleechOnly: state.freeleechOnly,
+      requiredTerms,
+      ignoredTerms: [],
+    },
+  };
 }

@@ -1,10 +1,11 @@
 import { createAction } from 'redux-actions';
+import { batchActions } from 'redux-batched-actions';
 import { filterBuilderTypes, filterBuilderValueTypes, filterTypePredicates, filterTypes, sortDirections } from 'Helpers/Props';
 import { createThunk, handleThunks } from 'Store/thunks';
 import sortByProp from 'Utilities/Array/sortByProp';
 import createAjaxRequest from 'Utilities/createAjaxRequest';
 import translate from 'Utilities/String/translate';
-import createFetchHandler from './Creators/createFetchHandler';
+import { set, update, updateItem } from './baseActions';
 import createHandleActions from './Creators/createHandleActions';
 import createSetClientSideCollectionFilterReducer from './Creators/Reducers/createSetClientSideCollectionFilterReducer';
 import createSetClientSideCollectionSortReducer from './Creators/Reducers/createSetClientSideCollectionSortReducer';
@@ -24,6 +25,7 @@ export const defaultState = {
   isPopulated: false,
   error: null,
   items: [],
+  hiddenCount: 0,
   sortKey: 'releaseWeight',
   sortDirection: sortDirections.ASCENDING,
   sortPredicates: {
@@ -500,17 +502,52 @@ export const updateRelease = createAction(UPDATE_RELEASE);
 export const setReleasesFilter = createAction(SET_RELEASES_FILTER);
 
 //
-// Helpers
-
-const fetchReleasesHelper = createFetchHandler(section, '/release');
-
-//
 // Action Handlers
 
 export const actionHandlers = handleThunks({
 
   [FETCH_RELEASES]: function(getState, payload, dispatch) {
-    const abortRequest = fetchReleasesHelper(getState, payload, dispatch);
+    dispatch(set({ section, isFetching: true }));
+
+    const {
+      id,
+      ...otherPayload
+    } = payload;
+
+    const { request, abortRequest } = createAjaxRequest({
+      url: id == null ? '/release' : `/release/${id}`,
+      data: otherPayload,
+      traditional: true
+    });
+
+    request.done((data, _textStatus, jqXHR) => {
+      const headerValue = jqXHR && jqXHR.getResponseHeader ?
+        jqXHR.getResponseHeader('X-Radarr-Hidden-Release-Count') :
+        null;
+      const hiddenCount = Number.parseInt(headerValue || '0') || 0;
+
+      dispatch(batchActions([
+        id == null ? update({ section, data }) : updateItem({ section, ...data }),
+
+        set({
+          section,
+          isFetching: false,
+          isPopulated: true,
+          error: null,
+          hiddenCount
+        })
+      ]));
+    });
+
+    request.fail((xhr) => {
+      dispatch(set({
+        section,
+        isFetching: false,
+        isPopulated: false,
+        error: xhr.aborted ? null : xhr,
+        hiddenCount: 0
+      }));
+    });
 
     abortCurrentRequest = abortRequest;
   },

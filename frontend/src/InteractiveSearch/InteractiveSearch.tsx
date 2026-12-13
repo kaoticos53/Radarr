@@ -5,14 +5,19 @@ import ClientSideCollectionAppState from 'App/State/ClientSideCollectionAppState
 import ReleasesAppState from 'App/State/ReleasesAppState';
 import Alert from 'Components/Alert';
 import Icon from 'Components/Icon';
+import Button from 'Components/Link/Button';
+import Link from 'Components/Link/Link';
 import LoadingIndicator from 'Components/Loading/LoadingIndicator';
 import FilterMenu from 'Components/Menu/FilterMenu';
 import PageMenuButton from 'Components/Menu/PageMenuButton';
 import Column from 'Components/Table/Column';
 import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
-import { align, icons, kinds, sortDirections } from 'Helpers/Props';
+import { align, icons, kinds, sizes, sortDirections } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
+import EditSearchFilterModal from 'Settings/SearchFilters/EditSearchFilterModal';
+import { SearchFilter } from 'Settings/SearchFilters/SearchFilter';
+import { useSaveSearchFilter } from 'Settings/SearchFilters/useSearchFilters';
 import { saveCustomFilter } from 'Store/Actions/customFilterActions';
 import {
   fetchReleases,
@@ -28,6 +33,7 @@ import InteractiveSearchAdvancedFilter from './AdvancedFilter/InteractiveSearchA
 import {
   applyReleaseAdvancedFilter,
   convertAdvancedFilterToCustomFilters,
+  convertAdvancedFilterToSearchFilter,
   DEFAULT_ADVANCED_FILTER_STATE,
   ReleaseAdvancedFilterState,
 } from './AdvancedFilter/releaseAdvancedFilter';
@@ -154,6 +160,11 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
     isPopulated: isIndexersPopulated,
     isFetching: isIndexersFetching,
   } = useSelector((state: AppState) => state.settings.indexers);
+  const hiddenCount = useSelector(
+    (state: AppState) => state.releases.hiddenCount ?? 0
+  );
+
+  const saveSearchFilterMutation = useSaveSearchFilter();
 
   const [advancedFilter, setAdvancedFilter] =
     useState<ReleaseAdvancedFilterState>(DEFAULT_ADVANCED_FILTER_STATE);
@@ -161,6 +172,11 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
     number[]
   >([]);
   const [includeHidden, setIncludeHidden] = useState(false);
+  const [isSearchFilterModalOpen, setIsSearchFilterModalOpen] = useState(false);
+  const [draftSearchFilter, setDraftSearchFilter] = useState<Omit<
+    SearchFilter,
+    'id'
+  > | null>(null);
 
   const dispatch = useDispatch();
 
@@ -238,6 +254,39 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
     [advancedFilter, dispatch]
   );
 
+  const handleShowHiddenPress = useCallback(() => {
+    handleIncludeHiddenChange(true);
+  }, [handleIncludeHiddenChange]);
+
+  const handleOpenSaveAsSearchFilter = useCallback(() => {
+    saveSearchFilterMutation.reset();
+    setDraftSearchFilter(
+      convertAdvancedFilterToSearchFilter(
+        advancedFilter,
+        selectedSearchIndexerIds
+      )
+    );
+    setIsSearchFilterModalOpen(true);
+  }, [advancedFilter, saveSearchFilterMutation, selectedSearchIndexerIds]);
+
+  const handleCloseSearchFilterModal = useCallback(() => {
+    setIsSearchFilterModalOpen(false);
+    setDraftSearchFilter(null);
+  }, []);
+
+  const handleSaveAsSearchFilter = useCallback(
+    (filter: SearchFilter | Omit<SearchFilter, 'id'>) => {
+      saveSearchFilterMutation.mutate(filter, {
+        onSuccess: () => {
+          setIsSearchFilterModalOpen(false);
+          setDraftSearchFilter(null);
+          handleSearchSelectedIndexers();
+        },
+      });
+    },
+    [handleSearchSelectedIndexers, saveSearchFilterMutation]
+  );
+
   useEffect(
     () => {
       // Only fetch releases if they are not already being fetched and not yet populated.
@@ -285,7 +334,32 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
         onIncludeHiddenChange={handleIncludeHiddenChange}
         onSearchSelectedIndexers={handleSearchSelectedIndexers}
         onSaveCustomFilter={handleSaveCustomFilter}
+        onSaveAsSearchFilter={handleOpenSaveAsSearchFilter}
       />
+
+      {!isFetching && isPopulated && !includeHidden && hiddenCount > 0 ? (
+        <Alert kind={kinds.INFO} className={styles.alert}>
+          <div className={styles.hiddenBanner}>
+            <span>
+              {translate('HiddenBySearchFiltersMessage', {
+                count: hiddenCount,
+              })}
+            </span>
+            <div className={styles.hiddenBannerActions}>
+              <Button
+                kind={kinds.DEFAULT}
+                size={sizes.SMALL}
+                onPress={handleShowHiddenPress}
+              >
+                {translate('ShowHiddenReleases')}
+              </Button>
+              <Link className={styles.manageLink} to="/settings/searchfilters">
+                {translate('ManageSearchFilters')}
+              </Link>
+            </div>
+          </div>
+        </Alert>
+      ) : null}
 
       {isFetching ? <LoadingIndicator /> : null}
 
@@ -343,6 +417,15 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
           {translate('SomeResultsHiddenFilter')}
         </Alert>
       ) : null}
+
+      <EditSearchFilterModal
+        isOpen={isSearchFilterModalOpen}
+        initialFilter={draftSearchFilter}
+        isSaving={saveSearchFilterMutation.isPending}
+        saveError={saveSearchFilterMutation.error?.message ?? null}
+        onSave={handleSaveAsSearchFilter}
+        onModalClose={handleCloseSearchFilterModal}
+      />
     </div>
   );
 }

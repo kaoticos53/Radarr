@@ -13,7 +13,7 @@ import ModalBody from 'Components/Modal/ModalBody';
 import ModalContent from 'Components/Modal/ModalContent';
 import ModalFooter from 'Components/Modal/ModalFooter';
 import ModalHeader from 'Components/Modal/ModalHeader';
-import { kinds } from 'Helpers/Props';
+import { kinds, sizes } from 'Helpers/Props';
 import { fetchIndexers, fetchLanguages } from 'Store/Actions/settingsActions';
 import { fetchTags } from 'Store/Actions/tagActions';
 import { CheckInputChanged, InputChanged } from 'typings/inputs';
@@ -29,6 +29,7 @@ import {
   SOURCE_OPTIONS,
   VIDEO_CODEC_OPTIONS,
 } from './SearchFilter';
+import { useTestSearchFilter } from './useSearchFilters';
 import styles from './EditSearchFilterModalContent.css';
 
 interface EditSearchFilterModalContentProps {
@@ -139,6 +140,19 @@ function EditSearchFilterModalContent({
     (initialFilter?.criteria.ignoredTerms || []).join('\n')
   );
 
+  const testMutation = useTestSearchFilter();
+  const [isTestExpanded, setIsTestExpanded] = useState(false);
+  const [testTitle, setTestTitle] = useState(
+    'Movie.2024.2160p.UHD.BluRay.DoVi.HEVC.TrueHD.7.1-GRP'
+  );
+  const [testSizeGb, setTestSizeGb] = useState<number | null>(10);
+  const [testSeeders, setTestSeeders] = useState<number | null>(10);
+  const [testAgeDays, setTestAgeDays] = useState<number | null>(1);
+  const [testProtocol, setTestProtocol] = useState<'usenet' | 'torrent'>(
+    'torrent'
+  );
+  const [testFreeleech, setTestFreeleech] = useState(false);
+
   useEffect(() => {
     setDraft(cloneDraft(initialFilter));
     setRequiredTermsText(
@@ -147,6 +161,8 @@ function EditSearchFilterModalContent({
     setIgnoredTermsText(
       (initialFilter?.criteria.ignoredTerms || []).join('\n')
     );
+    testMutation.reset();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFilter]);
 
   useEffect(() => {
@@ -352,8 +368,8 @@ function EditSearchFilterModalContent({
     }));
   }, []);
 
-  const handleSavePress = useCallback(() => {
-    onSave({
+  const buildFilterPayload = useCallback(() => {
+    return {
       ...draft,
       name: draft.name.trim(),
       criteria: {
@@ -363,8 +379,125 @@ function EditSearchFilterModalContent({
         requiredTerms: parseTermsText(requiredTermsText),
         ignoredTerms: parseTermsText(ignoredTermsText),
       },
+    };
+  }, [draft, ignoredTermsText, requiredTermsText]);
+
+  const handleSavePress = useCallback(() => {
+    onSave(buildFilterPayload());
+  }, [buildFilterPayload, onSave]);
+
+  const handleToggleTestExpanded = useCallback(() => {
+    setIsTestExpanded((prev) => !prev);
+  }, []);
+
+  const handleTestTitleChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setTestTitle(value);
+    },
+    []
+  );
+
+  const handleTestSizeChange = useCallback(
+    ({ value }: InputChanged<number | null>) => {
+      setTestSizeGb(value);
+    },
+    []
+  );
+
+  const handleTestSeedersChange = useCallback(
+    ({ value }: InputChanged<number | null>) => {
+      setTestSeeders(value);
+    },
+    []
+  );
+
+  const handleTestAgeChange = useCallback(
+    ({ value }: InputChanged<number | null>) => {
+      setTestAgeDays(value);
+    },
+    []
+  );
+
+  const handleTestProtocolChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setTestProtocol(value === 'usenet' ? 'usenet' : 'torrent');
+    },
+    []
+  );
+
+  const handleTestFreeleechChange = useCallback(
+    ({ value }: CheckInputChanged) => {
+      setTestFreeleech(value);
+    },
+    []
+  );
+
+  const handleTestPress = useCallback(() => {
+    if (!testTitle.trim()) {
+      return;
+    }
+
+    testMutation.mutate({
+      filter: buildFilterPayload(),
+      releaseTitle: testTitle.trim(),
+      sizeGb: testSizeGb,
+      seeders: testSeeders,
+      ageDays: testAgeDays,
+      protocol: testProtocol,
+      freeleech: testFreeleech,
+      indexerId: draft.indexerIds[0] || 0,
     });
-  }, [draft, ignoredTermsText, onSave, requiredTermsText]);
+  }, [
+    buildFilterPayload,
+    draft.indexerIds,
+    testAgeDays,
+    testFreeleech,
+    testMutation,
+    testProtocol,
+    testSeeders,
+    testSizeGb,
+    testTitle,
+  ]);
+
+  const testProtocolOptions: SelectInputOption[] = useMemo(
+    () => [
+      { key: 'torrent', value: 'Torrent' },
+      { key: 'usenet', value: 'Usenet' },
+    ],
+    []
+  );
+
+  const testResultKind = useMemo(() => {
+    if (!testMutation.data) {
+      return kinds.INFO;
+    }
+
+    switch (testMutation.data.effectiveAction) {
+      case 'accept':
+        return kinds.SUCCESS;
+      case 'reject':
+        return kinds.WARNING;
+      default:
+        return kinds.DANGER;
+    }
+  }, [testMutation.data]);
+
+  const testResultTitle = useMemo(() => {
+    if (!testMutation.data) {
+      return '';
+    }
+
+    switch (testMutation.data.effectiveAction) {
+      case 'accept':
+        return translate('SearchFilterTestAccepted');
+      case 'reject':
+        return translate('SearchFilterTestRejected');
+      case 'hide':
+        return translate('SearchFilterTestHidden');
+      default:
+        return translate('SearchFilterTestInvalid');
+    }
+  }, [testMutation.data]);
 
   return (
     <ModalContent onModalClose={onModalClose}>
@@ -678,6 +811,175 @@ function EditSearchFilterModalContent({
                 ))}
               </div>
             </>
+          ) : null}
+        </div>
+
+        <div className={styles.section}>
+          <div className={styles.testHeader}>
+            <div className={styles.sectionTitle}>
+              {translate('SearchFilterTestSection')}
+            </div>
+
+            <Button
+              kind={isTestExpanded ? kinds.PRIMARY : kinds.DEFAULT}
+              size={sizes.SMALL}
+              onPress={handleToggleTestExpanded}
+            >
+              {translate('SearchFilterTestButton')}
+            </Button>
+          </div>
+
+          {isTestExpanded ? (
+            <div className={styles.testPanel}>
+              <div className={styles.field}>
+                <span className={styles.label}>
+                  {translate('SearchFilterTestReleaseTitle')}
+                </span>
+                <TextInput
+                  name="testTitle"
+                  value={testTitle}
+                  placeholder={translate(
+                    'SearchFilterTestReleaseTitlePlaceholder'
+                  )}
+                  onChange={handleTestTitleChange}
+                />
+              </div>
+
+              <div className={styles.grid}>
+                <div className={styles.field}>
+                  <span className={styles.label}>{translate('Protocol')}</span>
+                  <SelectInput
+                    name="testProtocol"
+                    value={testProtocol}
+                    values={testProtocolOptions}
+                    onChange={handleTestProtocolChange}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <span className={styles.label}>{translate('SizeGb')}</span>
+                  <NumberInput
+                    name="testSizeGb"
+                    value={testSizeGb}
+                    isFloat={true}
+                    min={0}
+                    onChange={handleTestSizeChange}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <span className={styles.label}>{translate('Seeders')}</span>
+                  <NumberInput
+                    name="testSeeders"
+                    value={testSeeders}
+                    min={0}
+                    onChange={handleTestSeedersChange}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <span className={styles.label}>{translate('Age')}</span>
+                  <NumberInput
+                    name="testAgeDays"
+                    value={testAgeDays}
+                    min={0}
+                    onChange={handleTestAgeChange}
+                  />
+                </div>
+
+                <div className={styles.field}>
+                  <span className={styles.label}>
+                    {translate('FreeleechOnly')}
+                  </span>
+                  <CheckInput
+                    name="testFreeleech"
+                    value={testFreeleech}
+                    onChange={handleTestFreeleechChange}
+                  />
+                </div>
+              </div>
+
+              <div className={styles.testActions}>
+                <SpinnerButton
+                  kind={kinds.PRIMARY}
+                  size={sizes.SMALL}
+                  isSpinning={testMutation.isPending}
+                  isDisabled={!testTitle.trim()}
+                  onPress={handleTestPress}
+                >
+                  {translate('SearchFilterTestButton')}
+                </SpinnerButton>
+              </div>
+
+              {testMutation.error ? (
+                <Alert kind={kinds.DANGER} className={styles.testResultAlert}>
+                  {testMutation.error.message}
+                </Alert>
+              ) : null}
+
+              {testMutation.data ? (
+                <Alert kind={testResultKind} className={styles.testResultAlert}>
+                  <div>
+                    <strong>{testResultTitle}</strong>
+                    {testMutation.data.reason
+                      ? ` — ${testMutation.data.reason}`
+                      : null}
+                  </div>
+
+                  <div className={styles.helpText}>
+                    {translate('SearchFilterTestDetectedAttributes')}
+                  </div>
+
+                  <div className={styles.detectedAttributes}>
+                    {testMutation.data.resolution > 0 ? (
+                      <span className={styles.attributeBadge}>
+                        {`${testMutation.data.resolution}p`}
+                      </span>
+                    ) : null}
+                    {testMutation.data.source ? (
+                      <span className={styles.attributeBadge}>
+                        {testMutation.data.source}
+                      </span>
+                    ) : null}
+                    {testMutation.data.videoCodec ? (
+                      <span className={styles.attributeBadge}>
+                        {testMutation.data.videoCodec}
+                      </span>
+                    ) : null}
+                    {testMutation.data.audioCodec ? (
+                      <span className={styles.attributeBadge}>
+                        {testMutation.data.audioCodec}
+                      </span>
+                    ) : null}
+                    {testMutation.data.audioChannels ? (
+                      <span className={styles.attributeBadge}>
+                        {testMutation.data.audioChannels}
+                      </span>
+                    ) : null}
+                    {testMutation.data.hdrFormats.map((hdr) => (
+                      <span key={hdr} className={styles.attributeBadge}>
+                        {hdr}
+                      </span>
+                    ))}
+                    {testMutation.data.languages.map((lang) => (
+                      <span key={lang} className={styles.attributeBadge}>
+                        {lang}
+                      </span>
+                    ))}
+                    {testMutation.data.releaseGroup ? (
+                      <span className={styles.attributeBadge}>
+                        {testMutation.data.releaseGroup}
+                      </span>
+                    ) : null}
+                    {testMutation.data.edition ? (
+                      <span className={styles.attributeBadge}>
+                        {testMutation.data.edition}
+                      </span>
+                    ) : null}
+                  </div>
+                </Alert>
+              ) : null}
+            </div>
           ) : null}
         </div>
       </ModalBody>

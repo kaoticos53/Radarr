@@ -29,6 +29,8 @@ namespace Radarr.Api.V3.Indexers
     [V3ApiController]
     public class ReleaseController : ReleaseControllerBase
     {
+        public const string HiddenReleaseCountHeader = "X-Radarr-Hidden-Release-Count";
+
         private readonly IFetchAndParseRss _rssFetcherAndParser;
         private readonly ISearchForReleases _releaseSearchService;
         private readonly IMakeDownloadDecision _downloadDecisionMaker;
@@ -152,11 +154,19 @@ namespace Radarr.Api.V3.Indexers
                     ? await _releaseSearchService.MovieSearch(movieId, true, true, indexerIds)
                     : await _releaseSearchService.MovieSearch(movieId, true, true);
 
+                var hiddenCount = 0;
+
                 if (!includeHidden)
                 {
+                    hiddenCount = decisions.Count(d => d.Rejections.Any(r => r.Reason == DownloadRejectionReason.SearchFilterHidden));
                     decisions = decisions
                         .Where(d => !d.Rejections.Any(r => r.Reason == DownloadRejectionReason.SearchFilterHidden))
                         .ToList();
+                }
+
+                if (Response != null)
+                {
+                    Response.Headers[HiddenReleaseCountHeader] = hiddenCount.ToString();
                 }
 
                 var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisionsForMovies(decisions);
@@ -179,12 +189,19 @@ namespace Radarr.Api.V3.Indexers
         {
             var reports = await _rssFetcherAndParser.Fetch();
             var decisions = _downloadDecisionMaker.GetRssDecision(reports);
+            var hiddenCount = 0;
 
             if (!includeHidden)
             {
+                hiddenCount = decisions.Count(d => d.Rejections.Any(r => r.Reason == DownloadRejectionReason.SearchFilterHidden));
                 decisions = decisions
                     .Where(d => !d.Rejections.Any(r => r.Reason == DownloadRejectionReason.SearchFilterHidden))
                     .ToList();
+            }
+
+            if (Response != null)
+            {
+                Response.Headers[HiddenReleaseCountHeader] = hiddenCount.ToString();
             }
 
             var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisionsForMovies(decisions);

@@ -71,3 +71,45 @@
 
   margin-bottom: 12px;
 }
+
+.testHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.testPanel {
+  padding: 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background-color: var(--inputBackgroundColor);
+}
+
+.testActions {
+  display: flex;
+  align-items: center;
+  margin-top: 8px;
+}
+
+.testResultAlert {
+  composes: alert from '~Components/Alert.css';
+
+  margin-top: 12px;
+}
+
+.detectedAttributes {
+  display: flex;
+  flex-wrap: wrap;
+
+  margin-top: 8px;
+  gap: 6px;
+}
+
+.attributeBadge {
+  padding: 2px 8px;
+  border: 1px solid var(--borderColor);
+  border-radius: 3px;
+  background-color: var(--modalBackgroundColor);
+  font-size: 12px;
+}

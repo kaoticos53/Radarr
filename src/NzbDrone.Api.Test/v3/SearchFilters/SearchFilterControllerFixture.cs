@@ -1,7 +1,11 @@
 using System.Collections.Generic;
 using FluentAssertions;
 using FluentValidation.Results;
+using Microsoft.AspNetCore.Http.HttpResults;
 using NUnit.Framework;
+using NzbDrone.Common.Cache;
+using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Profiles.Releases;
 using NzbDrone.Core.SearchFilters;
 using NzbDrone.Test.Common;
 using Radarr.Api.V3.SearchFilters;
@@ -13,8 +17,8 @@ namespace NzbDrone.Api.Test.v3.SearchFilters
     {
         public class TestableSearchFilterController : SearchFilterController
         {
-            public TestableSearchFilterController(ISearchFilterService searchFilterService)
-                : base(searchFilterService)
+            public TestableSearchFilterController(ISearchFilterService searchFilterService, ISearchFilterEvaluator searchFilterEvaluator)
+                : base(searchFilterService, searchFilterEvaluator)
             {
             }
 
@@ -27,6 +31,9 @@ namespace NzbDrone.Api.Test.v3.SearchFilters
         [SetUp]
         public void SetUp()
         {
+            Mocker.SetConstant<ISearchFilterEvaluator>(
+                new SearchFilterEvaluator(new TermMatcherService(new CacheManager())));
+
             Mocker.GetMock<ISearchFilterService>()
                 .Setup(s => s.All())
                 .Returns(new List<SearchFilter>
@@ -107,6 +114,75 @@ namespace NzbDrone.Api.Test.v3.SearchFilters
 
             Subject.ValidateShared(invalidSyntax).IsValid.Should().BeFalse();
             Subject.ValidateShared(invalidModifier).IsValid.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_test_matching_filter_and_return_parsed_attributes()
+        {
+            var request = new SearchFilterTestRequestResource
+            {
+                ReleaseTitle = "Dune.Part.Two.2024.2160p.UHD.BluRay.REMUX.DoVi.HEVC.TrueHD.7.1.Atmos-FraMeSToR",
+                SizeGb = 45,
+                Seeders = 20,
+                AgeDays = 2,
+                Protocol = DownloadProtocol.Torrent,
+                Freeleech = true,
+                Filter = new SearchFilterResource
+                {
+                    Name = "4K DoVi",
+                    Enabled = true,
+                    Action = SearchFilterAction.Hide,
+                    Criteria = new SearchFilterCriteriaResource
+                    {
+                        Resolutions = new List<int> { 2160 },
+                        VideoCodecs = new List<string> { "HEVC" },
+                        HdrFormats = new List<string> { "Dolby Vision" },
+                        FreeleechOnly = true
+                    }
+                }
+            };
+
+            var response = Subject.Test(request);
+            var ok = response.Result.Should().BeOfType<Ok<SearchFilterTestResultResource>>().Subject;
+
+            ok.Value.Matched.Should().BeTrue();
+            ok.Value.EffectiveAction.Should().Be("accept");
+            ok.Value.Resolution.Should().Be(2160);
+            ok.Value.VideoCodec.Should().Be("HEVC");
+            ok.Value.AudioChannels.Should().Be("7.1");
+            ok.Value.HdrFormats.Should().Contain("Dolby Vision");
+        }
+
+        [Test]
+        public void should_test_non_matching_and_invalid_regex_in_test_endpoint()
+        {
+            var mismatchRequest = new SearchFilterTestRequestResource
+            {
+                ReleaseTitle = "Movie.2024.1080p.WEB-DL.H.264-GRP",
+                SizeGb = 5,
+                Seeders = 1,
+                Protocol = DownloadProtocol.Torrent,
+                Filter = new SearchFilterResource
+                {
+                    Name = "4K Only",
+                    Enabled = true,
+                    Action = SearchFilterAction.Hide,
+                    Criteria = new SearchFilterCriteriaResource
+                    {
+                        Resolutions = new List<int> { 2160 }
+                    }
+                }
+            };
+
+            var mismatchOk = Subject.Test(mismatchRequest).Result.Should().BeOfType<Ok<SearchFilterTestResultResource>>().Subject;
+            mismatchOk.Value.Matched.Should().BeFalse();
+            mismatchOk.Value.EffectiveAction.Should().Be("hide");
+            mismatchOk.Value.Reason.Should().Contain("1080p");
+
+            mismatchRequest.Filter.Criteria.RequiredTerms = new List<string> { "/[broken/i" };
+            var invalidOk = Subject.Test(mismatchRequest).Result.Should().BeOfType<Ok<SearchFilterTestResultResource>>().Subject;
+            invalidOk.Value.Matched.Should().BeFalse();
+            invalidOk.Value.EffectiveAction.Should().Be("invalid");
         }
     }
 }

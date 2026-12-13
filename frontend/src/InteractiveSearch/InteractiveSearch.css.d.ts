@@ -3,6 +3,9 @@
 interface CssExports {
   'alert': string;
   'filterMenuContainer': string;
+  'hiddenBanner': string;
+  'hiddenBannerActions': string;
+  'manageLink': string;
 }
 export const cssExports: CssExports;
 export default cssExports;

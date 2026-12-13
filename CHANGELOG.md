@@ -7,6 +7,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ## [Unreleased]
 
 ### Added
+- Visibilidad de releases ocultas (`X-Radarr-Hidden-Release-Count` + banner en `InteractiveSearch`), endpoint/UI **"Test Filter"** (`POST /api/v3/searchfilter/test`) y conversión directa *"Save as Search Filter"* desde `InteractiveSearch` (`[SPEC-0005]`).
 - Script de desarrollo integrado `scripts/dev-run.ps1` para Windows y soporte `SDR` en Search Filters (`[SPEC-0004]`).
 - Filtros de búsqueda automáticos persistentes (`SearchFilter`, `SearchFilterEvaluator`, `SearchFilterSpecification`), migración `244_add_search_filters`, API `/api/v3/searchfilter`, parámetro `includeHidden` en `/api/v3/release` y sección **Settings → Search Filters** (`/settings/searchfilters`) (`[SPEC-0003]`, `[ADR-0004]`).
 

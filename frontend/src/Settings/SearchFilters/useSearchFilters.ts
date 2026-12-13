@@ -1,6 +1,10 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
-import { SearchFilter } from './SearchFilter';
+import {
+  SearchFilter,
+  SearchFilterTestRequest,
+  SearchFilterTestResult,
+} from './SearchFilter';
 
 const SEARCH_FILTERS_PATH = '/searchfilter';
 
@@ -74,6 +78,28 @@ export function useDeleteSearchFilter() {
       queryClient.invalidateQueries({
         queryKey: [`${window.Radarr.apiRoot}${SEARCH_FILTERS_PATH}`],
       });
+    },
+  });
+}
+
+export function useTestSearchFilter() {
+  return useMutation({
+    mutationFn: async (request: SearchFilterTestRequest) => {
+      const url = `${window.Radarr.apiRoot}${SEARCH_FILTERS_PATH}/test`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: getApiHeaders(),
+        body: JSON.stringify(request),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(
+          text || `Failed to test search filter (${response.status})`
+        );
+      }
+
+      return response.json() as Promise<SearchFilterTestResult>;
     },
   });
 }

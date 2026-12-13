@@ -109,3 +109,29 @@ export const HDR_FORMAT_OPTIONS = [
   'HLG',
   'SDR',
 ];
+
+export interface SearchFilterTestRequest {
+  filter: SearchFilter | Omit<SearchFilter, 'id'>;
+  releaseTitle: string;
+  sizeGb?: number | null;
+  seeders?: number | null;
+  ageDays?: number | null;
+  protocol: 'usenet' | 'torrent';
+  freeleech: boolean;
+  indexerId?: number;
+}
+
+export interface SearchFilterTestResult {
+  matched: boolean;
+  effectiveAction: 'accept' | 'reject' | 'hide' | 'invalid';
+  reason?: string | null;
+  resolution: number;
+  source?: string | null;
+  videoCodec?: string | null;
+  audioCodec?: string | null;
+  audioChannels?: string | null;
+  hdrFormats: string[];
+  languages: string[];
+  edition?: string | null;
+  releaseGroup?: string | null;
+}

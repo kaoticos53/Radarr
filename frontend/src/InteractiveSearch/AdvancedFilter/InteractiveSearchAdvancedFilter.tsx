@@ -33,6 +33,7 @@ interface InteractiveSearchAdvancedFilterProps {
   onIncludeHiddenChange: (includeHidden: boolean) => void;
   onSearchSelectedIndexers: () => void;
   onSaveCustomFilter: (label: string) => void;
+  onSaveAsSearchFilter?: () => void;
 }
 
 function toggleArrayItem<T>(list: T[], item: T): T[] {
@@ -79,6 +80,7 @@ function InteractiveSearchAdvancedFilter({
   onIncludeHiddenChange,
   onSearchSelectedIndexers,
   onSaveCustomFilter,
+  onSaveAsSearchFilter,
 }: InteractiveSearchAdvancedFilterProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSaveOpen, setIsSaveOpen] = useState(false);
@@ -425,6 +427,18 @@ function InteractiveSearchAdvancedFilter({
               {translate('ClearFilters')}
             </Button>
           </>
+        ) : null}
+
+        {onSaveAsSearchFilter &&
+        (activeFilterCount > 0 || selectedSearchIndexerIds.length > 0) ? (
+          <Button
+            className={styles.quickControl}
+            kind={kinds.PRIMARY}
+            size={sizes.SMALL}
+            onPress={onSaveAsSearchFilter}
+          >
+            {translate('SaveAsSearchFilter')}
+          </Button>
         ) : null}
 
         <span className={styles.counter}>

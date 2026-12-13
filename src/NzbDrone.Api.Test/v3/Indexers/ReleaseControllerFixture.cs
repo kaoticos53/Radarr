@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Cache;
@@ -90,6 +92,11 @@ namespace NzbDrone.Api.Test.v3.Indexers
             Mocker.GetMock<IPrioritizeDownloadDecision>()
                 .Setup(s => s.PrioritizeDecisionsForMovies(It.IsAny<List<DownloadDecision>>()))
                 .Returns<List<DownloadDecision>>(d => d);
+
+            Subject.ControllerContext = new ControllerContext
+            {
+                HttpContext = new DefaultHttpContext()
+            };
         }
 
         [Test]
@@ -98,10 +105,12 @@ namespace NzbDrone.Api.Test.v3.Indexers
             var defaultResult = await Subject.GetReleases(1, null, false);
             var defaultOk = defaultResult.Result.Should().BeOfType<Ok<List<ReleaseResource>>>().Subject;
             defaultOk.Value.Should().ContainSingle(r => r.Guid == "visible-1");
+            Subject.Response.Headers[ReleaseController.HiddenReleaseCountHeader].ToString().Should().Be("1");
 
             var includedResult = await Subject.GetReleases(1, null, true);
             var includedOk = includedResult.Result.Should().BeOfType<Ok<List<ReleaseResource>>>().Subject;
             includedOk.Value.Should().HaveCount(2);
+            Subject.Response.Headers[ReleaseController.HiddenReleaseCountHeader].ToString().Should().Be("0");
         }
 
         [Test]
@@ -110,10 +119,12 @@ namespace NzbDrone.Api.Test.v3.Indexers
             var defaultResult = await Subject.GetReleases(null, null, false);
             var defaultOk = defaultResult.Result.Should().BeOfType<Ok<List<ReleaseResource>>>().Subject;
             defaultOk.Value.Should().ContainSingle(r => r.Guid == "visible-1");
+            Subject.Response.Headers[ReleaseController.HiddenReleaseCountHeader].ToString().Should().Be("1");
 
             var includedResult = await Subject.GetReleases(null, null, true);
             var includedOk = includedResult.Result.Should().BeOfType<Ok<List<ReleaseResource>>>().Subject;
             includedOk.Value.Should().HaveCount(2);
+            Subject.Response.Headers[ReleaseController.HiddenReleaseCountHeader].ToString().Should().Be("0");
         }
     }
 }
