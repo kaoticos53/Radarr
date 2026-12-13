@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using NzbDrone.Core.CustomFormats;
 using NzbDrone.Core.Download.Clients;
@@ -8,6 +9,9 @@ namespace NzbDrone.Core.Parser.Model
 {
     public class RemoteMovie
     {
+        private string _mediaAttributesTitle;
+        private ReleaseMediaAttributes _mediaAttributes;
+
         public ReleaseInfo Release { get; set; }
         public ParsedMovieInfo ParsedMovieInfo { get; set; }
         public List<CustomFormat> CustomFormats { get; set; }
@@ -19,6 +23,27 @@ namespace NzbDrone.Core.Parser.Model
         public TorrentSeedConfiguration SeedConfiguration { get; set; }
         public List<Language> Languages { get; set; }
         public ReleaseSourceType ReleaseSource { get; set; }
+
+        public ReleaseMediaAttributes MediaAttributes
+        {
+            get
+            {
+                var currentTitle = Release?.Title;
+
+                if (_mediaAttributes == null || !string.Equals(_mediaAttributesTitle, currentTitle, StringComparison.Ordinal))
+                {
+                    _mediaAttributesTitle = currentTitle;
+                    _mediaAttributes = ReleaseMediaAttributesParser.Parse(currentTitle);
+                }
+
+                return _mediaAttributes;
+            }
+            set
+            {
+                _mediaAttributesTitle = Release?.Title;
+                _mediaAttributes = value;
+            }
+        }
 
         public RemoteMovie()
         {

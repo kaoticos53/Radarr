@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using FluentValidation;
@@ -5,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using NzbDrone.Common.Extensions;
+using NzbDrone.Core.Profiles.Releases;
 using NzbDrone.Core.SearchFilters;
 using Radarr.Http;
 using Radarr.Http.REST;
@@ -42,6 +44,32 @@ namespace Radarr.Api.V3.SearchFilters
             SharedValidator.RuleFor(c => c.Criteria.MaxAgeDays)
                 .GreaterThanOrEqualTo(0)
                 .When(c => c.Criteria?.MaxAgeDays != null);
+            SharedValidator.RuleFor(c => c.Criteria.RequiredTerms)
+                .Must(terms => terms == null || terms.All(IsValidTerm))
+                .When(c => c.Criteria != null)
+                .WithMessage("Contains an invalid regular expression or unsupported modifier.");
+            SharedValidator.RuleFor(c => c.Criteria.IgnoredTerms)
+                .Must(terms => terms == null || terms.All(IsValidTerm))
+                .When(c => c.Criteria != null)
+                .WithMessage("Contains an invalid regular expression or unsupported modifier.");
+        }
+
+        private static bool IsValidTerm(string term)
+        {
+            if (term.IsNullOrWhiteSpace())
+            {
+                return true;
+            }
+
+            try
+            {
+                PerlRegexFactory.TryCreateRegex(term, out _);
+                return true;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
         }
 
         protected override SearchFilterResource GetResourceById(int id)

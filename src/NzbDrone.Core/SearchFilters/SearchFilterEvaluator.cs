@@ -34,7 +34,7 @@ namespace NzbDrone.Core.SearchFilters
             var release = subject.Release;
             var title = release.Title ?? string.Empty;
             var quality = subject.ParsedMovieInfo?.Quality?.Quality;
-            var media = ReleaseMediaAttributesParser.Parse(title);
+            var media = subject.MediaAttributes ?? ReleaseMediaAttributesParser.Parse(title);
 
             if (criteria.Protocol.HasValue && release.DownloadProtocol != criteria.Protocol.Value)
             {
@@ -44,7 +44,7 @@ namespace NzbDrone.Core.SearchFilters
             if (criteria.FreeleechOnly)
             {
                 var isFreeleech = release is TorrentInfo torrentInfo &&
-                                  torrentInfo.IndexerFlags.ToString().Contains("Freeleech", StringComparison.OrdinalIgnoreCase);
+                                  (torrentInfo.IndexerFlags & IndexerFlags.G_Freeleech) != 0;
 
                 if (!isFreeleech)
                 {
@@ -103,6 +103,7 @@ namespace NzbDrone.Core.SearchFilters
             {
                 var releaseHdrs = media.HdrFormats ?? new List<string>();
                 var hasMatchingHdr = criteria.HdrFormats.Any(wanted =>
+                    (string.Equals(wanted, "SDR", StringComparison.OrdinalIgnoreCase) && releaseHdrs.Count == 0) ||
                     releaseHdrs.Any(actual => string.Equals(wanted, actual, StringComparison.OrdinalIgnoreCase)));
 
                 if (!hasMatchingHdr)

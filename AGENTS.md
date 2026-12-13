@@ -47,6 +47,8 @@ dotnet build src/Radarr.sln --no-restore -c Debug -p:Platform=Windows
 .\_output\net10.0\win-x64\Radarr.Console.exe -nobrowser
 # o con dotnet run:
 dotnet run --no-build --project src/NzbDrone.Console/Radarr.Console.csproj -p:SolutionDir=src\
+# Flujo integrado en Windows (detiene instancia previa, compila frontend + backend, sincroniza UI sin anidamiento y arranca):
+.\scripts\dev-run.ps1
 ```
 
 ### Pruebas Backend (NUnit)

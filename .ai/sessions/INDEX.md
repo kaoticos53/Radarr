@@ -4,6 +4,7 @@ Registro cronológico inverso de sesiones de trabajo (la más reciente arriba).
 
 | ID | Fecha | Título | Rol | Estado | Archivo |
 | -- | ----- | ------ | --- | ------ | ------- |
+| `2026-12-13-04` | 2026-12-13 | Fase 1: Endurecimiento y rendimiento de Search Filters (SPEC-0004) | spec-writer / architect / implementer / test-engineer / docs-keeper | Cerrada | [2026-12-13-04-fase-1-endurecimiento-search-filters.md](2026-12-13-04-fase-1-endurecimiento-search-filters.md) |
 | `2026-12-13-03` | 2026-12-13 | Filtros de búsqueda automáticos (SPEC-0003) | spec-writer / architect / implementer / test-engineer / docs-keeper | Cerrada | [2026-12-13-03-filtros-busqueda-automaticos.md](2026-12-13-03-filtros-busqueda-automaticos.md) |
 | `2026-12-13-02` | 2026-12-13 | Filtro avanzado de resultados de indexadores (Opción B + D) | spec-writer / architect / implementer | Cerrada | [2026-12-13-02-filtro-avanzado-resultados-indexadores.md](2026-12-13-02-filtro-avanzado-resultados-indexadores.md) |
 | `2026-12-13-01` | 2026-12-13 | Análisis del repositorio e inicialización SDD | architect / docs-keeper | Cerrada | [2026-12-13-01-analisis-e-inicializacion-sdd.md](2026-12-13-01-analisis-e-inicializacion-sdd.md) |

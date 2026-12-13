@@ -141,7 +141,7 @@ namespace Radarr.Api.V3.Indexers
                 return TypedResults.Ok(await GetMovieReleases(movieId.Value, indexerIds, includeHidden));
             }
 
-            return TypedResults.Ok(await GetRss());
+            return TypedResults.Ok(await GetRss(includeHidden));
         }
 
         private async Task<List<ReleaseResource>> GetMovieReleases(int movieId, int[] indexerIds = null, bool includeHidden = false)
@@ -175,10 +175,18 @@ namespace Radarr.Api.V3.Indexers
             }
         }
 
-        private async Task<List<ReleaseResource>> GetRss()
+        private async Task<List<ReleaseResource>> GetRss(bool includeHidden = false)
         {
             var reports = await _rssFetcherAndParser.Fetch();
             var decisions = _downloadDecisionMaker.GetRssDecision(reports);
+
+            if (!includeHidden)
+            {
+                decisions = decisions
+                    .Where(d => !d.Rejections.Any(r => r.Reason == DownloadRejectionReason.SearchFilterHidden))
+                    .ToList();
+            }
+
             var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisionsForMovies(decisions);
 
             return MapDecisions(prioritizedDecisions);

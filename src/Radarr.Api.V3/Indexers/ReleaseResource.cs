@@ -87,7 +87,7 @@ namespace Radarr.Api.V3.Indexers
             var remoteMovie = model.RemoteMovie;
             var torrentInfo = (model.RemoteMovie.Release as TorrentInfo) ?? new TorrentInfo();
             var indexerFlags = torrentInfo.IndexerFlags.ToString().Split(new[] { ", " }, StringSplitOptions.None).Where(x => x != "0");
-            var mediaAttributes = ReleaseMediaAttributesParser.Parse(releaseInfo.Title);
+            var mediaAttributes = remoteMovie.MediaAttributes ?? ReleaseMediaAttributesParser.Parse(releaseInfo.Title);
 
             // TODO: Clean this mess up. don't mix data from multiple classes, use sub-resources instead? (Got a huge Deja Vu, didn't we talk about this already once?)
             return new ReleaseResource

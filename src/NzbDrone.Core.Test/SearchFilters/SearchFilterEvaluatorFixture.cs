@@ -173,5 +173,64 @@ namespace NzbDrone.Core.Test.SearchFilters
             result.IsMatch.Should().BeFalse();
             result.FailureReason.Should().Contain("Freeleech");
         }
+
+        [Test]
+        public void should_reject_partial_freeleech_when_freeleech_only_is_enabled()
+        {
+            ((TorrentInfo)_remoteMovie.Release).IndexerFlags = IndexerFlags.G_Halfleech | IndexerFlags.G_Freeleech25;
+
+            var filter = new SearchFilter
+            {
+                Name = "Strict Freeleech",
+                Criteria = new SearchFilterCriteria
+                {
+                    FreeleechOnly = true
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeFalse();
+            result.FailureReason.Should().Contain("Freeleech");
+        }
+
+        [Test]
+        public void should_match_sdr_only_when_release_has_no_hdr_formats()
+        {
+            var sdrFilter = new SearchFilter
+            {
+                Name = "SDR Only",
+                Criteria = new SearchFilterCriteria
+                {
+                    HdrFormats = new List<string> { "SDR" }
+                }
+            };
+
+            Subject.Evaluate(_remoteMovie, sdrFilter).IsMatch.Should().BeFalse();
+
+            _remoteMovie.Release.Title = "Dune.Part.Two.2024.1080p.BluRay.x264.DTS-GRP";
+
+            Subject.Evaluate(_remoteMovie, sdrFilter).IsMatch.Should().BeTrue();
+            _remoteMovie.MediaAttributes.HdrFormats.Should().BeEmpty();
+        }
+
+        [Test]
+        public void should_match_regex_containing_comma_quantifier()
+        {
+            _remoteMovie.Release.Title = "Movie.2024.1080p.WEB-DL.x265-GRP";
+
+            var filter = new SearchFilter
+            {
+                Name = "Regex With Comma",
+                Criteria = new SearchFilterCriteria
+                {
+                    RequiredTerms = new List<string> { "/x26[45]{1,2}/i" }
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeTrue();
+        }
     }
 }

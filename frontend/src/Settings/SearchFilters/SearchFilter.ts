@@ -107,4 +107,5 @@ export const HDR_FORMAT_OPTIONS = [
   'HDR10',
   'HDR',
   'HLG',
+  'SDR',
 ];

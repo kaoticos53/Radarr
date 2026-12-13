@@ -1815,7 +1815,7 @@
   "SearchFilterScope": "Scope (Indexers & Tags)",
   "SearchFiltersSettings": "Search Filters Settings",
   "SearchFiltersSettingsSummary": "Configure automatic filters applied when searching indexers.",
-  "SearchFilterTermsHelpText": "One term or /regex/i per line (or comma-separated).",
+  "SearchFilterTermsHelpText": "One term or /regex/i per line.",
   "SearchForAllMissingMovies": "Search for all missing movies",
   "SearchForAllMissingMoviesConfirmationCount": "Are you sure you want to search for all {totalRecords} missing movies?",
   "SearchForCutoffUnmetMovies": "Search for all Cutoff Unmet movies",

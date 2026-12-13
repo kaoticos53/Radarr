@@ -75,7 +75,7 @@ function toggleListItem<T>(items: T[], value: T): T[] {
 
 function parseTermsText(value: string): string[] {
   return value
-    .split(/[\r\n,]+/)
+    .split(/\r?\n/)
     .map((term) => term.trim())
     .filter((term) => term.length > 0);
 }
