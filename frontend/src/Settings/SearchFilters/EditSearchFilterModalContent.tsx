@@ -99,13 +99,28 @@ function cloneDraft(
       ...DEFAULT_SEARCH_FILTER.criteria,
       ...initialFilter.criteria,
       resolutions: [...(initialFilter.criteria.resolutions || [])],
+      excludedResolutions: [
+        ...(initialFilter.criteria.excludedResolutions || []),
+      ],
       sources: [...(initialFilter.criteria.sources || [])],
+      excludedSources: [...(initialFilter.criteria.excludedSources || [])],
       videoCodecs: [...(initialFilter.criteria.videoCodecs || [])],
+      excludedVideoCodecs: [
+        ...(initialFilter.criteria.excludedVideoCodecs || []),
+      ],
       audioCodecs: [...(initialFilter.criteria.audioCodecs || [])],
+      excludedAudioCodecs: [
+        ...(initialFilter.criteria.excludedAudioCodecs || []),
+      ],
       audioChannels: [...(initialFilter.criteria.audioChannels || [])],
       hdrFormats: [...(initialFilter.criteria.hdrFormats || [])],
       languages: [...(initialFilter.criteria.languages || [])],
+      languageIds: [...(initialFilter.criteria.languageIds || [])],
+      excludedReleaseGroups: [
+        ...(initialFilter.criteria.excludedReleaseGroups || []),
+      ],
       requiredTerms: [...(initialFilter.criteria.requiredTerms || [])],
+      requireAllTerms: Boolean(initialFilter.criteria.requireAllTerms),
       ignoredTerms: [...(initialFilter.criteria.ignoredTerms || [])],
     },
     indexerIds: [...(initialFilter.indexerIds || [])],
@@ -139,6 +154,9 @@ function EditSearchFilterModalContent({
   const [ignoredTermsText, setIgnoredTermsText] = useState(() =>
     (initialFilter?.criteria.ignoredTerms || []).join('\n')
   );
+  const [excludedReleaseGroupsText, setExcludedReleaseGroupsText] = useState(
+    () => (initialFilter?.criteria.excludedReleaseGroups || []).join('\n')
+  );
 
   const testMutation = useTestSearchFilter();
   const [isTestExpanded, setIsTestExpanded] = useState(false);
@@ -160,6 +178,9 @@ function EditSearchFilterModalContent({
     );
     setIgnoredTermsText(
       (initialFilter?.criteria.ignoredTerms || []).join('\n')
+    );
+    setExcludedReleaseGroupsText(
+      (initialFilter?.criteria.excludedReleaseGroups || []).join('\n')
     );
     testMutation.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -368,6 +389,75 @@ function EditSearchFilterModalContent({
     }));
   }, []);
 
+  const handleRequireAllTermsChange = useCallback(
+    ({ value }: CheckInputChanged) => {
+      setDraft((prev) => ({
+        ...prev,
+        criteria: { ...prev.criteria, requireAllTerms: value },
+      }));
+    },
+    []
+  );
+
+  const handleToggleExcludedResolution = useCallback((res: number) => {
+    setDraft((prev) => ({
+      ...prev,
+      criteria: {
+        ...prev.criteria,
+        excludedResolutions: toggleListItem(
+          prev.criteria.excludedResolutions || [],
+          res
+        ),
+      },
+    }));
+  }, []);
+
+  const handleToggleExcludedSource = useCallback((source: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      criteria: {
+        ...prev.criteria,
+        excludedSources: toggleListItem(
+          prev.criteria.excludedSources || [],
+          source
+        ),
+      },
+    }));
+  }, []);
+
+  const handleToggleExcludedVideoCodec = useCallback((codec: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      criteria: {
+        ...prev.criteria,
+        excludedVideoCodecs: toggleListItem(
+          prev.criteria.excludedVideoCodecs || [],
+          codec
+        ),
+      },
+    }));
+  }, []);
+
+  const handleToggleExcludedAudioCodec = useCallback((codec: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      criteria: {
+        ...prev.criteria,
+        excludedAudioCodecs: toggleListItem(
+          prev.criteria.excludedAudioCodecs || [],
+          codec
+        ),
+      },
+    }));
+  }, []);
+
+  const handleExcludedReleaseGroupsChange = useCallback(
+    ({ value }: InputChanged<string>) => {
+      setExcludedReleaseGroupsText(value);
+    },
+    []
+  );
+
   const buildFilterPayload = useCallback(() => {
     return {
       ...draft,
@@ -376,11 +466,12 @@ function EditSearchFilterModalContent({
         ...draft.criteria,
         edition: (draft.criteria.edition || '').trim(),
         releaseGroup: (draft.criteria.releaseGroup || '').trim(),
+        excludedReleaseGroups: parseTermsText(excludedReleaseGroupsText),
         requiredTerms: parseTermsText(requiredTermsText),
         ignoredTerms: parseTermsText(ignoredTermsText),
       },
     };
-  }, [draft, ignoredTermsText, requiredTermsText]);
+  }, [draft, excludedReleaseGroupsText, ignoredTermsText, requiredTermsText]);
 
   const handleSavePress = useCallback(() => {
     onSave(buildFilterPayload());
@@ -750,6 +841,12 @@ function EditSearchFilterModalContent({
               <span className={styles.helpText}>
                 {translate('SearchFilterTermsHelpText')}
               </span>
+              <CheckInput
+                name="requireAllTerms"
+                value={draft.criteria.requireAllTerms}
+                helpText={translate('RequireAllRequiredTerms')}
+                onChange={handleRequireAllTermsChange}
+              />
             </div>
 
             <div className={styles.field}>
@@ -763,6 +860,92 @@ function EditSearchFilterModalContent({
                 {translate('SearchFilterTermsHelpText')}
               </span>
             </div>
+          </div>
+        </div>
+
+        <div className={styles.section}>
+          <div className={styles.sectionTitle}>
+            {translate('SearchFilterExclusions')}
+          </div>
+
+          <div className={styles.helpText}>
+            {translate('ExcludedResolutions')}
+          </div>
+          <div className={styles.chipList}>
+            {RESOLUTION_OPTIONS.map((res) => (
+              <ChipButton
+                key={`excl-res-${res}`}
+                value={res}
+                label={`${res}p`}
+                isSelected={(draft.criteria.excludedResolutions || []).includes(
+                  res
+                )}
+                onToggle={handleToggleExcludedResolution}
+              />
+            ))}
+          </div>
+
+          <div className={styles.helpText}>{translate('ExcludedSources')}</div>
+          <div className={styles.chipList}>
+            {SOURCE_OPTIONS.map((source) => (
+              <ChipButton
+                key={`excl-src-${source}`}
+                value={source}
+                label={source}
+                isSelected={(draft.criteria.excludedSources || []).includes(
+                  source
+                )}
+                onToggle={handleToggleExcludedSource}
+              />
+            ))}
+          </div>
+
+          <div className={styles.helpText}>
+            {translate('ExcludedVideoCodecs')}
+          </div>
+          <div className={styles.chipList}>
+            {VIDEO_CODEC_OPTIONS.map((codec) => (
+              <ChipButton
+                key={`excl-vcodec-${codec}`}
+                value={codec}
+                label={codec}
+                isSelected={(draft.criteria.excludedVideoCodecs || []).includes(
+                  codec
+                )}
+                onToggle={handleToggleExcludedVideoCodec}
+              />
+            ))}
+          </div>
+
+          <div className={styles.helpText}>
+            {translate('ExcludedAudioCodecs')}
+          </div>
+          <div className={styles.chipList}>
+            {AUDIO_CODEC_OPTIONS.map((codec) => (
+              <ChipButton
+                key={`excl-acodec-${codec}`}
+                value={codec}
+                label={codec}
+                isSelected={(draft.criteria.excludedAudioCodecs || []).includes(
+                  codec
+                )}
+                onToggle={handleToggleExcludedAudioCodec}
+              />
+            ))}
+          </div>
+
+          <div className={styles.field}>
+            <span className={styles.label}>
+              {translate('ExcludedReleaseGroups')}
+            </span>
+            <TextArea
+              name="excludedReleaseGroups"
+              value={excludedReleaseGroupsText}
+              onChange={handleExcludedReleaseGroupsChange}
+            />
+            <span className={styles.helpText}>
+              {translate('ExcludedReleaseGroupsHelpText')}
+            </span>
           </div>
         </div>
 

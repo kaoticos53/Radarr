@@ -5,6 +5,7 @@ interface CssExports {
   'center': string;
   'emptyAlert': string;
   'filters': string;
+  'presets': string;
 }
 export const cssExports: CssExports;
 export default cssExports;

@@ -232,5 +232,99 @@ namespace NzbDrone.Core.Test.SearchFilters
 
             result.IsMatch.Should().BeTrue();
         }
+
+        [Test]
+        public void should_enforce_all_required_terms_when_require_all_terms_is_enabled()
+        {
+            var filter = new SearchFilter
+            {
+                Name = "All Terms",
+                Criteria = new SearchFilterCriteria
+                {
+                    RequiredTerms = new List<string> { "REMUX", "HDR10+", "MissingKeyword" },
+                    RequireAllTerms = true
+                }
+            };
+
+            var mismatch = Subject.Evaluate(_remoteMovie, filter);
+            mismatch.IsMatch.Should().BeFalse();
+            mismatch.FailureReason.Should().Contain("MissingKeyword");
+
+            filter.Criteria.RequiredTerms = new List<string> { "REMUX", "HDR10+" };
+            Subject.Evaluate(_remoteMovie, filter).IsMatch.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_reject_when_excluded_resolution_source_codec_or_group_matches()
+        {
+            var excludedSource = new SearchFilter
+            {
+                Name = "No BluRay",
+                Criteria = new SearchFilterCriteria
+                {
+                    ExcludedSources = new List<string> { "BLURAY" }
+                }
+            };
+
+            var excludedCodec = new SearchFilter
+            {
+                Name = "No HEVC",
+                Criteria = new SearchFilterCriteria
+                {
+                    ExcludedVideoCodecs = new List<string> { "HEVC" }
+                }
+            };
+
+            var excludedAudio = new SearchFilter
+            {
+                Name = "No TrueHD Atmos",
+                Criteria = new SearchFilterCriteria
+                {
+                    ExcludedAudioCodecs = new List<string> { "TrueHD Atmos" }
+                }
+            };
+
+            var excludedGroup = new SearchFilter
+            {
+                Name = "No FraMeSToR",
+                Criteria = new SearchFilterCriteria
+                {
+                    ExcludedReleaseGroups = new List<string> { "FraMeSToR" }
+                }
+            };
+
+            var excludedResolution = new SearchFilter
+            {
+                Name = "No 2160p",
+                Criteria = new SearchFilterCriteria
+                {
+                    ExcludedResolutions = new List<int> { 2160 }
+                }
+            };
+
+            Subject.Evaluate(_remoteMovie, excludedSource).IsMatch.Should().BeFalse();
+            Subject.Evaluate(_remoteMovie, excludedCodec).IsMatch.Should().BeFalse();
+            Subject.Evaluate(_remoteMovie, excludedAudio).IsMatch.Should().BeFalse();
+            Subject.Evaluate(_remoteMovie, excludedGroup).IsMatch.Should().BeFalse();
+            Subject.Evaluate(_remoteMovie, excludedResolution).IsMatch.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_match_language_by_language_id_when_languages_list_is_empty()
+        {
+            var filter = new SearchFilter
+            {
+                Name = "Spanish By Id",
+                Criteria = new SearchFilterCriteria
+                {
+                    LanguageIds = new List<int> { Language.Spanish.Id }
+                }
+            };
+
+            Subject.Evaluate(_remoteMovie, filter).IsMatch.Should().BeTrue();
+
+            filter.Criteria.LanguageIds = new List<int> { Language.French.Id };
+            Subject.Evaluate(_remoteMovie, filter).IsMatch.Should().BeFalse();
+        }
     }
 }

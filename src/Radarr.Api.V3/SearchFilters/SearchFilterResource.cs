@@ -17,19 +17,31 @@ namespace Radarr.Api.V3.SearchFilters
             AudioChannels = new List<string>();
             HdrFormats = new List<string>();
             Languages = new List<string>();
+            LanguageIds = new List<int>();
+            ExcludedResolutions = new List<int>();
+            ExcludedSources = new List<string>();
+            ExcludedVideoCodecs = new List<string>();
+            ExcludedAudioCodecs = new List<string>();
+            ExcludedReleaseGroups = new List<string>();
             RequiredTerms = new List<string>();
             IgnoredTerms = new List<string>();
         }
 
         public List<int> Resolutions { get; set; }
+        public List<int> ExcludedResolutions { get; set; }
         public List<string> Sources { get; set; }
+        public List<string> ExcludedSources { get; set; }
         public List<string> VideoCodecs { get; set; }
+        public List<string> ExcludedVideoCodecs { get; set; }
         public List<string> AudioCodecs { get; set; }
+        public List<string> ExcludedAudioCodecs { get; set; }
         public List<string> AudioChannels { get; set; }
         public List<string> HdrFormats { get; set; }
         public List<string> Languages { get; set; }
+        public List<int> LanguageIds { get; set; }
         public string Edition { get; set; }
         public string ReleaseGroup { get; set; }
+        public List<string> ExcludedReleaseGroups { get; set; }
         public double? MinSizeGb { get; set; }
         public double? MaxSizeGb { get; set; }
         public int? MinSeeders { get; set; }
@@ -37,6 +49,7 @@ namespace Radarr.Api.V3.SearchFilters
         public DownloadProtocol? Protocol { get; set; }
         public bool FreeleechOnly { get; set; }
         public List<string> RequiredTerms { get; set; }
+        public bool RequireAllTerms { get; set; }
         public List<string> IgnoredTerms { get; set; }
     }
 
@@ -79,14 +92,20 @@ namespace Radarr.Api.V3.SearchFilters
                 Criteria = new SearchFilterCriteriaResource
                 {
                     Resolutions = criteria.Resolutions ?? new List<int>(),
+                    ExcludedResolutions = criteria.ExcludedResolutions ?? new List<int>(),
                     Sources = criteria.Sources ?? new List<string>(),
+                    ExcludedSources = criteria.ExcludedSources ?? new List<string>(),
                     VideoCodecs = criteria.VideoCodecs ?? new List<string>(),
+                    ExcludedVideoCodecs = criteria.ExcludedVideoCodecs ?? new List<string>(),
                     AudioCodecs = criteria.AudioCodecs ?? new List<string>(),
+                    ExcludedAudioCodecs = criteria.ExcludedAudioCodecs ?? new List<string>(),
                     AudioChannels = criteria.AudioChannels ?? new List<string>(),
                     HdrFormats = criteria.HdrFormats ?? new List<string>(),
                     Languages = criteria.Languages ?? new List<string>(),
+                    LanguageIds = criteria.LanguageIds ?? new List<int>(),
                     Edition = criteria.Edition,
                     ReleaseGroup = criteria.ReleaseGroup,
+                    ExcludedReleaseGroups = criteria.ExcludedReleaseGroups ?? new List<string>(),
                     MinSizeGb = criteria.MinSizeGb,
                     MaxSizeGb = criteria.MaxSizeGb,
                     MinSeeders = criteria.MinSeeders,
@@ -94,6 +113,7 @@ namespace Radarr.Api.V3.SearchFilters
                     Protocol = criteria.Protocol,
                     FreeleechOnly = criteria.FreeleechOnly,
                     RequiredTerms = criteria.RequiredTerms ?? new List<string>(),
+                    RequireAllTerms = criteria.RequireAllTerms,
                     IgnoredTerms = criteria.IgnoredTerms ?? new List<string>()
                 }
             };
@@ -124,14 +144,20 @@ namespace Radarr.Api.V3.SearchFilters
                 Criteria = new SearchFilterCriteria
                 {
                     Resolutions = criteria.Resolutions ?? new List<int>(),
+                    ExcludedResolutions = criteria.ExcludedResolutions ?? new List<int>(),
                     Sources = criteria.Sources ?? new List<string>(),
+                    ExcludedSources = criteria.ExcludedSources ?? new List<string>(),
                     VideoCodecs = criteria.VideoCodecs ?? new List<string>(),
+                    ExcludedVideoCodecs = criteria.ExcludedVideoCodecs ?? new List<string>(),
                     AudioCodecs = criteria.AudioCodecs ?? new List<string>(),
+                    ExcludedAudioCodecs = criteria.ExcludedAudioCodecs ?? new List<string>(),
                     AudioChannels = criteria.AudioChannels ?? new List<string>(),
                     HdrFormats = criteria.HdrFormats ?? new List<string>(),
                     Languages = criteria.Languages ?? new List<string>(),
+                    LanguageIds = criteria.LanguageIds ?? new List<int>(),
                     Edition = criteria.Edition,
                     ReleaseGroup = criteria.ReleaseGroup,
+                    ExcludedReleaseGroups = criteria.ExcludedReleaseGroups ?? new List<string>(),
                     MinSizeGb = criteria.MinSizeGb,
                     MaxSizeGb = criteria.MaxSizeGb,
                     MinSeeders = criteria.MinSeeders,
@@ -139,6 +165,7 @@ namespace Radarr.Api.V3.SearchFilters
                     Protocol = criteria.Protocol,
                     FreeleechOnly = criteria.FreeleechOnly,
                     RequiredTerms = criteria.RequiredTerms ?? new List<string>(),
+                    RequireAllTerms = criteria.RequireAllTerms,
                     IgnoredTerms = criteria.IgnoredTerms ?? new List<string>()
                 }
             };

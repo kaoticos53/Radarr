@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using FluentAssertions;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Moq;
 using NUnit.Framework;
 using NzbDrone.Common.Cache;
 using NzbDrone.Core.Indexers;
@@ -183,6 +184,93 @@ namespace NzbDrone.Api.Test.v3.SearchFilters
             var invalidOk = Subject.Test(mismatchRequest).Result.Should().BeOfType<Ok<SearchFilterTestResultResource>>().Subject;
             invalidOk.Value.Matched.Should().BeFalse();
             invalidOk.Value.EffectiveAction.Should().Be("invalid");
+        }
+
+        [Test]
+        public void should_import_filters_handling_rename_skip_overwrite_and_invalid_items()
+        {
+            Mocker.GetMock<ISearchFilterService>()
+                .Setup(s => s.Insert(It.IsAny<SearchFilter>()))
+                .Returns<SearchFilter>(f =>
+                {
+                    f.Id = 10;
+                    return f;
+                });
+
+            Mocker.GetMock<ISearchFilterService>()
+                .Setup(s => s.Update(It.IsAny<SearchFilter>()))
+                .Returns<SearchFilter>(f => f);
+
+            var renameResult = Subject.Import(new SearchFilterImportRequestResource
+            {
+                ConflictResolution = "rename",
+                Filters = new List<SearchFilterResource>
+                {
+                    new SearchFilterResource
+                    {
+                        Name = "Existing Filter",
+                        Enabled = true,
+                        Action = SearchFilterAction.Hide,
+                        Criteria = new SearchFilterCriteriaResource()
+                    },
+                    new SearchFilterResource
+                    {
+                        Name = "Bad Regex Filter",
+                        Criteria = new SearchFilterCriteriaResource
+                        {
+                            RequiredTerms = new List<string> { "/[invalid/i" }
+                        }
+                    }
+                }
+            }).Result.Should().BeOfType<Ok<SearchFilterImportResultResource>>().Subject.Value;
+
+            renameResult.Imported.Should().Be(1);
+            renameResult.Skipped.Should().Be(1);
+            renameResult.Errors.Should().ContainSingle(e => e.Contains("Bad Regex Filter"));
+            renameResult.Filters.Should().ContainSingle(f => f.Name == "Existing Filter (Imported)");
+
+            var skipResult = Subject.Import(new SearchFilterImportRequestResource
+            {
+                ConflictResolution = "skip",
+                Filters = new List<SearchFilterResource>
+                {
+                    new SearchFilterResource
+                    {
+                        Name = "Existing Filter",
+                        Criteria = new SearchFilterCriteriaResource()
+                    },
+                    new SearchFilterResource
+                    {
+                        Name = "Brand New",
+                        Criteria = new SearchFilterCriteriaResource()
+                    }
+                }
+            }).Result.Should().BeOfType<Ok<SearchFilterImportResultResource>>().Subject.Value;
+
+            skipResult.Skipped.Should().Be(1);
+            skipResult.Imported.Should().Be(1);
+            skipResult.Filters.Should().ContainSingle(f => f.Name == "Brand New");
+
+            var overwriteResult = Subject.Import(new SearchFilterImportRequestResource
+            {
+                ConflictResolution = "overwrite",
+                Filters = new List<SearchFilterResource>
+                {
+                    new SearchFilterResource
+                    {
+                        Name = "Existing Filter",
+                        Enabled = false,
+                        Action = SearchFilterAction.Reject,
+                        Criteria = new SearchFilterCriteriaResource
+                        {
+                            RequireAllTerms = true
+                        }
+                    }
+                }
+            }).Result.Should().BeOfType<Ok<SearchFilterImportResultResource>>().Subject.Value;
+
+            overwriteResult.Updated.Should().Be(1);
+            overwriteResult.Filters.Should().ContainSingle(f => f.Id == 1 && f.Action == SearchFilterAction.Reject && f.Criteria.RequireAllTerms);
         }
     }
 }

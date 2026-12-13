@@ -2,14 +2,20 @@ export type SearchFilterAction = 'hide' | 'reject';
 
 export interface SearchFilterCriteria {
   resolutions: number[];
+  excludedResolutions: number[];
   sources: string[];
+  excludedSources: string[];
   videoCodecs: string[];
+  excludedVideoCodecs: string[];
   audioCodecs: string[];
+  excludedAudioCodecs: string[];
   audioChannels: string[];
   hdrFormats: string[];
   languages: string[];
+  languageIds: number[];
   edition?: string;
   releaseGroup?: string;
+  excludedReleaseGroups: string[];
   minSizeGb?: number | null;
   maxSizeGb?: number | null;
   minSeeders?: number | null;
@@ -17,6 +23,7 @@ export interface SearchFilterCriteria {
   protocol?: 'usenet' | 'torrent' | null;
   freeleechOnly: boolean;
   requiredTerms: string[];
+  requireAllTerms: boolean;
   ignoredTerms: string[];
 }
 
@@ -36,14 +43,20 @@ export const DEFAULT_SEARCH_FILTER: Omit<SearchFilter, 'id'> = {
   action: 'hide',
   criteria: {
     resolutions: [],
+    excludedResolutions: [],
     sources: [],
+    excludedSources: [],
     videoCodecs: [],
+    excludedVideoCodecs: [],
     audioCodecs: [],
+    excludedAudioCodecs: [],
     audioChannels: [],
     hdrFormats: [],
     languages: [],
+    languageIds: [],
     edition: '',
     releaseGroup: '',
+    excludedReleaseGroups: [],
     minSizeGb: null,
     maxSizeGb: null,
     minSeeders: null,
@@ -51,6 +64,7 @@ export const DEFAULT_SEARCH_FILTER: Omit<SearchFilter, 'id'> = {
     protocol: null,
     freeleechOnly: false,
     requiredTerms: [],
+    requireAllTerms: false,
     ignoredTerms: [],
   },
   indexerIds: [],
@@ -134,4 +148,19 @@ export interface SearchFilterTestResult {
   languages: string[];
   edition?: string | null;
   releaseGroup?: string | null;
+}
+
+export type SearchFilterImportConflictMode = 'rename' | 'skip' | 'overwrite';
+
+export interface SearchFilterImportRequest {
+  filters: Array<SearchFilter | Omit<SearchFilter, 'id'>>;
+  conflictResolution: SearchFilterImportConflictMode;
+}
+
+export interface SearchFilterImportResult {
+  imported: number;
+  updated: number;
+  skipped: number;
+  errors: string[];
+  filters: SearchFilter[];
 }

@@ -206,5 +206,123 @@ namespace Radarr.Api.V3.SearchFilters
 
             return TypedResults.Ok(result);
         }
+
+        [HttpPost("import")]
+        [Consumes("application/json")]
+        [Produces("application/json")]
+        public Results<Ok<SearchFilterImportResultResource>, BadRequest<string>> Import([FromBody] SearchFilterImportRequestResource request)
+        {
+            if (request?.Filters == null || !request.Filters.Any())
+            {
+                return TypedResults.BadRequest("At least one search filter is required.");
+            }
+
+            var conflictMode = (request.ConflictResolution ?? "rename").Trim().ToLowerInvariant();
+            if (conflictMode != "skip" && conflictMode != "overwrite")
+            {
+                conflictMode = "rename";
+            }
+
+            var existingByName = new Dictionary<string, SearchFilter>(StringComparer.OrdinalIgnoreCase);
+            foreach (var existing in _searchFilterService.All())
+            {
+                if (existing.Name.IsNotNullOrWhiteSpace() && !existingByName.ContainsKey(existing.Name))
+                {
+                    existingByName[existing.Name] = existing;
+                }
+            }
+
+            var result = new SearchFilterImportResultResource();
+
+            foreach (var item in request.Filters)
+            {
+                var validationError = ValidateImportItem(item);
+                if (validationError != null)
+                {
+                    var label = item?.Name.IsNotNullOrWhiteSpace() == true ? item.Name.Trim() : "(unnamed)";
+                    result.Errors.Add($"{label}: {validationError}");
+                    result.Skipped++;
+                    continue;
+                }
+
+                var model = item.ToModel();
+                model.Name = model.Name.Trim();
+
+                if (existingByName.TryGetValue(model.Name, out var existing))
+                {
+                    if (conflictMode == "skip")
+                    {
+                        result.Skipped++;
+                        continue;
+                    }
+
+                    if (conflictMode == "overwrite")
+                    {
+                        model.Id = existing.Id;
+                        var updated = _searchFilterService.Update(model);
+                        existingByName[updated.Name] = updated;
+                        result.Updated++;
+                        result.Filters.Add(updated.ToResource());
+                        continue;
+                    }
+
+                    model.Name = BuildUniqueImportName(model.Name, existingByName);
+                }
+
+                model.Id = 0;
+                var inserted = _searchFilterService.Insert(model);
+                existingByName[inserted.Name] = inserted;
+                result.Imported++;
+                result.Filters.Add(inserted.ToResource());
+            }
+
+            return TypedResults.Ok(result);
+        }
+
+        private static string ValidateImportItem(SearchFilterResource item)
+        {
+            if (item == null || item.Name.IsNullOrWhiteSpace())
+            {
+                return "Filter name is required.";
+            }
+
+            if (item.Criteria == null)
+            {
+                return "Criteria is required.";
+            }
+
+            if (item.Criteria.MinSizeGb < 0 || item.Criteria.MaxSizeGb < 0 ||
+                (item.Criteria.MinSizeGb.HasValue && item.Criteria.MaxSizeGb.HasValue &&
+                 item.Criteria.MinSizeGb.Value > item.Criteria.MaxSizeGb.Value))
+            {
+                return "Invalid size range.";
+            }
+
+            if (item.Criteria.MinSeeders < 0 || item.Criteria.MaxAgeDays < 0)
+            {
+                return "MinSeeders and MaxAgeDays must be non-negative.";
+            }
+
+            var hasInvalidTerms = (item.Criteria.RequiredTerms != null && !item.Criteria.RequiredTerms.All(IsValidTerm)) ||
+                                  (item.Criteria.IgnoredTerms != null && !item.Criteria.IgnoredTerms.All(IsValidTerm));
+
+            return hasInvalidTerms
+                ? "Contains an invalid regular expression or unsupported modifier."
+                : null;
+        }
+
+        private static string BuildUniqueImportName(string baseName, Dictionary<string, SearchFilter> existingByName)
+        {
+            var candidate = $"{baseName} (Imported)";
+            var counter = 2;
+
+            while (existingByName.ContainsKey(candidate))
+            {
+                candidate = $"{baseName} (Imported {counter})";
+                counter++;
+            }
+
+            return candidate;
+        }
     }
 }

@@ -62,6 +62,16 @@ namespace NzbDrone.Core.SearchFilters
                 }
             }
 
+            if (criteria.ExcludedResolutions is { Count: > 0 })
+            {
+                var resolution = quality?.Resolution ?? 0;
+
+                if (resolution > 0 && criteria.ExcludedResolutions.Contains(resolution))
+                {
+                    return SearchFilterEvaluationResult.Mismatch(filter, $"Resolution {resolution}p is excluded");
+                }
+            }
+
             if (criteria.Sources is { Count: > 0 })
             {
                 var source = quality?.Source.ToString() ?? string.Empty;
@@ -69,6 +79,17 @@ namespace NzbDrone.Core.SearchFilters
                 if (!criteria.Sources.Any(s => string.Equals(s, source, StringComparison.OrdinalIgnoreCase)))
                 {
                     return SearchFilterEvaluationResult.Mismatch(filter, $"Source '{source}' is not allowed");
+                }
+            }
+
+            if (criteria.ExcludedSources is { Count: > 0 })
+            {
+                var source = quality?.Source.ToString() ?? string.Empty;
+
+                if (source.IsNotNullOrWhiteSpace() &&
+                    criteria.ExcludedSources.Any(s => string.Equals(s, source, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return SearchFilterEvaluationResult.Mismatch(filter, $"Source '{source}' is excluded");
                 }
             }
 
@@ -81,12 +102,28 @@ namespace NzbDrone.Core.SearchFilters
                 }
             }
 
+            if (criteria.ExcludedVideoCodecs is { Count: > 0 } && media.VideoCodec.IsNotNullOrWhiteSpace())
+            {
+                if (criteria.ExcludedVideoCodecs.Any(c => string.Equals(c, media.VideoCodec, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return SearchFilterEvaluationResult.Mismatch(filter, $"Video codec '{media.VideoCodec}' is excluded");
+                }
+            }
+
             if (criteria.AudioCodecs is { Count: > 0 })
             {
                 if (media.AudioCodec.IsNullOrWhiteSpace() ||
                     !criteria.AudioCodecs.Any(c => string.Equals(c, media.AudioCodec, StringComparison.OrdinalIgnoreCase)))
                 {
                     return SearchFilterEvaluationResult.Mismatch(filter, $"Audio codec '{media.AudioCodec ?? "Unknown"}' is not allowed");
+                }
+            }
+
+            if (criteria.ExcludedAudioCodecs is { Count: > 0 } && media.AudioCodec.IsNotNullOrWhiteSpace())
+            {
+                if (criteria.ExcludedAudioCodecs.Any(c => string.Equals(c, media.AudioCodec, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return SearchFilterEvaluationResult.Mismatch(filter, $"Audio codec '{media.AudioCodec}' is excluded");
                 }
             }
 
@@ -112,11 +149,12 @@ namespace NzbDrone.Core.SearchFilters
                 }
             }
 
-            if (criteria.Languages is { Count: > 0 })
+            if ((criteria.Languages is { Count: > 0 }) || (criteria.LanguageIds is { Count: > 0 }))
             {
                 var releaseLanguages = subject.Languages ?? new List<Languages.Language>();
-                var hasMatchingLanguage = criteria.Languages.Any(wanted =>
-                    releaseLanguages.Any(lang => string.Equals(wanted, lang.Name, StringComparison.OrdinalIgnoreCase)));
+                var hasMatchingLanguage = releaseLanguages.Any(lang =>
+                    (criteria.LanguageIds != null && criteria.LanguageIds.Contains(lang.Id)) ||
+                    (criteria.Languages != null && criteria.Languages.Any(wanted => string.Equals(wanted, lang.Name, StringComparison.OrdinalIgnoreCase))));
 
                 if (!hasMatchingLanguage)
                 {
@@ -143,6 +181,17 @@ namespace NzbDrone.Core.SearchFilters
                 if (!group.Contains(criteria.ReleaseGroup, StringComparison.OrdinalIgnoreCase))
                 {
                     return SearchFilterEvaluationResult.Mismatch(filter, $"Release group '{criteria.ReleaseGroup}' does not match '{group}'");
+                }
+            }
+
+            if (criteria.ExcludedReleaseGroups is { Count: > 0 })
+            {
+                var group = subject.ParsedMovieInfo?.ReleaseGroup ?? string.Empty;
+
+                if (group.IsNotNullOrWhiteSpace() &&
+                    criteria.ExcludedReleaseGroups.Any(g => g.IsNotNullOrWhiteSpace() && group.Contains(g, StringComparison.OrdinalIgnoreCase)))
+                {
+                    return SearchFilterEvaluationResult.Mismatch(filter, $"Release group '{group}' is excluded");
                 }
             }
 
@@ -175,9 +224,23 @@ namespace NzbDrone.Core.SearchFilters
             {
                 var activeRequired = criteria.RequiredTerms.Where(t => t.IsNotNullOrWhiteSpace()).ToList();
 
-                if (activeRequired.Any() && !activeRequired.Any(term => _termMatcherService.IsMatch(term, title)))
+                if (activeRequired.Any())
                 {
-                    return SearchFilterEvaluationResult.Mismatch(filter, $"Missing required term(s): {string.Join(", ", activeRequired)}");
+                    if (criteria.RequireAllTerms)
+                    {
+                        var missingTerms = activeRequired
+                            .Where(term => !_termMatcherService.IsMatch(term, title))
+                            .ToList();
+
+                        if (missingTerms.Any())
+                        {
+                            return SearchFilterEvaluationResult.Mismatch(filter, $"Missing required term(s): {string.Join(", ", missingTerms)}");
+                        }
+                    }
+                    else if (!activeRequired.Any(term => _termMatcherService.IsMatch(term, title)))
+                    {
+                        return SearchFilterEvaluationResult.Mismatch(filter, $"Missing required term(s): {string.Join(", ", activeRequired)}");
+                    }
                 }
             }
 

@@ -80,11 +80,34 @@ function buildConditionPills(filter: SearchFilter): string[] {
   }
 
   if (criteria.requiredTerms.length > 0) {
-    pills.push(`+${criteria.requiredTerms.join(', ')}`);
+    const prefix = criteria.requireAllTerms ? '+[AND] ' : '+';
+    pills.push(`${prefix}${criteria.requiredTerms.join(', ')}`);
   }
 
   if (criteria.ignoredTerms.length > 0) {
     pills.push(`-${criteria.ignoredTerms.join(', ')}`);
+  }
+
+  if ((criteria.excludedResolutions || []).length > 0) {
+    pills.push(
+      `!${criteria.excludedResolutions.map((r) => `${r}p`).join(', ')}`
+    );
+  }
+
+  if ((criteria.excludedSources || []).length > 0) {
+    pills.push(`!${criteria.excludedSources.join(', ')}`);
+  }
+
+  if ((criteria.excludedVideoCodecs || []).length > 0) {
+    pills.push(`!${criteria.excludedVideoCodecs.join(', ')}`);
+  }
+
+  if ((criteria.excludedAudioCodecs || []).length > 0) {
+    pills.push(`!${criteria.excludedAudioCodecs.join(', ')}`);
+  }
+
+  if ((criteria.excludedReleaseGroups || []).length > 0) {
+    pills.push(`!${criteria.excludedReleaseGroups.join(', ')}`);
   }
 
   if (indexerIds.length > 0) {

@@ -2,6 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import useApiQuery from 'Helpers/Hooks/useApiQuery';
 import {
   SearchFilter,
+  SearchFilterImportRequest,
+  SearchFilterImportResult,
   SearchFilterTestRequest,
   SearchFilterTestResult,
 } from './SearchFilter';
@@ -100,6 +102,35 @@ export function useTestSearchFilter() {
       }
 
       return response.json() as Promise<SearchFilterTestResult>;
+    },
+  });
+}
+
+export function useImportSearchFilters() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (request: SearchFilterImportRequest) => {
+      const url = `${window.Radarr.apiRoot}${SEARCH_FILTERS_PATH}/import`;
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: getApiHeaders(),
+        body: JSON.stringify(request),
+      });
+
+      if (!response.ok) {
+        const text = await response.text();
+        throw new Error(
+          text || `Failed to import search filters (${response.status})`
+        );
+      }
+
+      return response.json() as Promise<SearchFilterImportResult>;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({
+        queryKey: [`${window.Radarr.apiRoot}${SEARCH_FILTERS_PATH}`],
+      });
     },
   });
 }
