@@ -142,6 +142,14 @@ export const possibleFilterTypes = {
     {
       key: filterTypes.NOT_ENDS_WITH,
       value: () => translate('FilterDoesNotEndWith')
+    },
+    {
+      key: filterTypes.REGEX,
+      value: () => translate('FilterMatchesRegex')
+    },
+    {
+      key: filterTypes.NOT_REGEX,
+      value: () => translate('FilterDoesNotMatchRegex')
     }
   ]
 };

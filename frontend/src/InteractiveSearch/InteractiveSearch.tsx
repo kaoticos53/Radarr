@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
+import AppState from 'App/State/AppState';
 import ClientSideCollectionAppState from 'App/State/ClientSideCollectionAppState';
 import ReleasesAppState from 'App/State/ReleasesAppState';
 import Alert from 'Components/Alert';
@@ -12,15 +13,24 @@ import Table from 'Components/Table/Table';
 import TableBody from 'Components/Table/TableBody';
 import { align, icons, kinds, sortDirections } from 'Helpers/Props';
 import { SortDirection } from 'Helpers/Props/sortDirections';
+import { saveCustomFilter } from 'Store/Actions/customFilterActions';
 import {
   fetchReleases,
   grabRelease,
   setReleasesFilter,
   setReleasesSort,
 } from 'Store/Actions/releaseActions';
+import { fetchIndexers } from 'Store/Actions/settingsActions';
 import createClientSideCollectionSelector from 'Store/Selectors/createClientSideCollectionSelector';
 import getErrorMessage from 'Utilities/Object/getErrorMessage';
 import translate from 'Utilities/String/translate';
+import InteractiveSearchAdvancedFilter from './AdvancedFilter/InteractiveSearchAdvancedFilter';
+import {
+  applyReleaseAdvancedFilter,
+  convertAdvancedFilterToCustomFilters,
+  DEFAULT_ADVANCED_FILTER_STATE,
+  ReleaseAdvancedFilterState,
+} from './AdvancedFilter/releaseAdvancedFilter';
 import InteractiveSearchFilterModal from './InteractiveSearchFilterModal';
 import InteractiveSearchPayload from './InteractiveSearchPayload';
 import InteractiveSearchRow from './InteractiveSearchRow';
@@ -139,7 +149,24 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
     createClientSideCollectionSelector('releases')
   );
 
+  const {
+    items: availableIndexers,
+    isPopulated: isIndexersPopulated,
+    isFetching: isIndexersFetching,
+  } = useSelector((state: AppState) => state.settings.indexers);
+
+  const [advancedFilter, setAdvancedFilter] =
+    useState<ReleaseAdvancedFilterState>(DEFAULT_ADVANCED_FILTER_STATE);
+  const [selectedSearchIndexerIds, setSelectedSearchIndexerIds] = useState<
+    number[]
+  >([]);
+
   const dispatch = useDispatch();
+
+  const filteredItems = useMemo(
+    () => applyReleaseAdvancedFilter(items, advancedFilter),
+    [items, advancedFilter]
+  );
 
   const handleFilterSelect = useCallback(
     (selectedFilterKey: string | number) => {
@@ -162,12 +189,44 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
     [dispatch]
   );
 
+  const handleSearchSelectedIndexers = useCallback(() => {
+    const payload: InteractiveSearchPayload =
+      selectedSearchIndexerIds.length > 0
+        ? { ...searchPayload, indexerIds: selectedSearchIndexerIds }
+        : { ...searchPayload };
+
+    dispatch(fetchReleases(payload));
+  }, [dispatch, searchPayload, selectedSearchIndexerIds]);
+
+  const handleSaveCustomFilter = useCallback(
+    (label: string) => {
+      const filters = convertAdvancedFilterToCustomFilters(advancedFilter);
+
+      if (filters.length === 0) {
+        return;
+      }
+
+      dispatch(
+        saveCustomFilter({
+          type: 'releases',
+          label,
+          filters,
+        })
+      );
+    },
+    [advancedFilter, dispatch]
+  );
+
   useEffect(
     () => {
       // Only fetch releases if they are not already being fetched and not yet populated.
 
       if (!isFetching && !isPopulated) {
         dispatch(fetchReleases(searchPayload));
+      }
+
+      if (!isIndexersFetching && !isIndexersPopulated) {
+        dispatch(fetchIndexers());
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -190,6 +249,20 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
           onFilterSelect={handleFilterSelect}
         />
       </div>
+
+      <InteractiveSearchAdvancedFilter
+        releases={items}
+        filteredCount={filteredItems.length}
+        totalCount={totalItems}
+        isFetching={isFetching}
+        availableIndexers={availableIndexers}
+        selectedSearchIndexerIds={selectedSearchIndexerIds}
+        filterState={advancedFilter}
+        onFilterChange={setAdvancedFilter}
+        onSelectedSearchIndexersChange={setSelectedSearchIndexerIds}
+        onSearchSelectedIndexers={handleSearchSelectedIndexers}
+        onSaveCustomFilter={handleSaveCustomFilter}
+      />
 
       {isFetching ? <LoadingIndicator /> : null}
 
@@ -214,13 +287,13 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
         </Alert>
       ) : null}
 
-      {!!totalItems && isPopulated && !items.length ? (
+      {!!totalItems && isPopulated && !filteredItems.length ? (
         <Alert kind={kinds.WARNING} className={styles.alert}>
           {translate('AllResultsHiddenFilter')}
         </Alert>
       ) : null}
 
-      {isPopulated && !!items.length ? (
+      {isPopulated && !!filteredItems.length ? (
         <Table
           columns={columns}
           sortKey={sortKey}
@@ -228,7 +301,7 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
           onSortPress={handleSortPress}
         >
           <TableBody>
-            {items.map((item) => {
+            {filteredItems.map((item) => {
               return (
                 <InteractiveSearchRow
                   key={`${item.indexerId}-${item.guid}`}
@@ -242,7 +315,7 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
         </Table>
       ) : null}
 
-      {totalItems !== items.length && !!items.length ? (
+      {totalItems !== filteredItems.length && !!filteredItems.length ? (
         <Alert kind={kinds.INFO} className={styles.alert}>
           {translate('SomeResultsHiddenFilter')}
         </Alert>

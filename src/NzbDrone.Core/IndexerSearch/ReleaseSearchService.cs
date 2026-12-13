@@ -18,7 +18,9 @@ namespace NzbDrone.Core.IndexerSearch
     public interface ISearchForReleases
     {
         Task<List<DownloadDecision>> MovieSearch(int movieId, bool userInvokedSearch, bool interactiveSearch);
+        Task<List<DownloadDecision>> MovieSearch(int movieId, bool userInvokedSearch, bool interactiveSearch, IReadOnlyCollection<int> indexerIds);
         Task<List<DownloadDecision>> MovieSearch(Movie movie, bool userInvokedSearch, bool interactiveSearch);
+        Task<List<DownloadDecision>> MovieSearch(Movie movie, bool userInvokedSearch, bool interactiveSearch, IReadOnlyCollection<int> indexerIds);
     }
 
     public class ReleaseSearchService : ISearchForReleases
@@ -47,17 +49,27 @@ namespace NzbDrone.Core.IndexerSearch
 
         public async Task<List<DownloadDecision>> MovieSearch(int movieId, bool userInvokedSearch, bool interactiveSearch)
         {
+            return await MovieSearch(movieId, userInvokedSearch, interactiveSearch, null);
+        }
+
+        public async Task<List<DownloadDecision>> MovieSearch(int movieId, bool userInvokedSearch, bool interactiveSearch, IReadOnlyCollection<int> indexerIds)
+        {
             var movie = _movieService.GetMovie(movieId);
             movie.MovieMetadata.Value.Translations = _movieTranslationService.GetAllTranslationsForMovieMetadata(movie.MovieMetadataId);
 
-            return await MovieSearch(movie, userInvokedSearch, interactiveSearch);
+            return await MovieSearch(movie, userInvokedSearch, interactiveSearch, indexerIds);
         }
 
         public async Task<List<DownloadDecision>> MovieSearch(Movie movie, bool userInvokedSearch, bool interactiveSearch)
         {
+            return await MovieSearch(movie, userInvokedSearch, interactiveSearch, null);
+        }
+
+        public async Task<List<DownloadDecision>> MovieSearch(Movie movie, bool userInvokedSearch, bool interactiveSearch, IReadOnlyCollection<int> indexerIds)
+        {
             var downloadDecisions = new List<DownloadDecision>();
 
-            var searchSpec = Get<MovieSearchCriteria>(movie, userInvokedSearch, interactiveSearch);
+            var searchSpec = Get<MovieSearchCriteria>(movie, userInvokedSearch, interactiveSearch, indexerIds);
 
             var decisions = await Dispatch(indexer => indexer.Fetch(searchSpec), searchSpec);
             downloadDecisions.AddRange(decisions);
@@ -65,14 +77,15 @@ namespace NzbDrone.Core.IndexerSearch
             return DeDupeDecisions(downloadDecisions);
         }
 
-        private TSpec Get<TSpec>(Movie movie, bool userInvokedSearch, bool interactiveSearch)
+        private TSpec Get<TSpec>(Movie movie, bool userInvokedSearch, bool interactiveSearch, IReadOnlyCollection<int> indexerIds = null)
             where TSpec : SearchCriteriaBase, new()
         {
             var spec = new TSpec
             {
                 Movie = movie,
                 UserInvokedSearch = userInvokedSearch,
-                InteractiveSearch = interactiveSearch
+                InteractiveSearch = interactiveSearch,
+                IndexerIds = indexerIds?.Where(id => id > 0).Distinct().ToList()
             };
 
             var wantedLanguages = _qualityProfileService.GetAcceptableLanguages(movie.QualityProfileId);
@@ -103,6 +116,12 @@ namespace NzbDrone.Core.IndexerSearch
 
             // Filter indexers to untagged indexers and indexers with intersecting tags
             indexers = indexers.Where(i => i.Definition.Tags.Empty() || i.Definition.Tags.Intersect(criteriaBase.Movie.Tags).Any()).ToList();
+
+            if (criteriaBase.IndexerIds != null && criteriaBase.IndexerIds.Count > 0)
+            {
+                var requestedIds = new HashSet<int>(criteriaBase.IndexerIds);
+                indexers = indexers.Where(i => requestedIds.Contains(i.Definition.Id)).ToList();
+            }
 
             _logger.ProgressInfo("Searching indexers for {0}. {1} active indexers", criteriaBase, indexers.Count);
 

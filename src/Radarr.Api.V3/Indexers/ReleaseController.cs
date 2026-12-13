@@ -134,21 +134,23 @@ namespace Radarr.Api.V3.Indexers
 
         [HttpGet]
         [Produces("application/json")]
-        public async Task<Results<Ok<List<ReleaseResource>>, BadRequest>> GetReleases(int? movieId)
+        public async Task<Results<Ok<List<ReleaseResource>>, BadRequest>> GetReleases(int? movieId, [FromQuery] int[] indexerIds = null)
         {
             if (movieId.HasValue)
             {
-                return TypedResults.Ok(await GetMovieReleases(movieId.Value));
+                return TypedResults.Ok(await GetMovieReleases(movieId.Value, indexerIds));
             }
 
             return TypedResults.Ok(await GetRss());
         }
 
-        private async Task<List<ReleaseResource>> GetMovieReleases(int movieId)
+        private async Task<List<ReleaseResource>> GetMovieReleases(int movieId, int[] indexerIds = null)
         {
             try
             {
-                var decisions = await _releaseSearchService.MovieSearch(movieId, true, true);
+                var decisions = indexerIds is { Length: > 0 }
+                    ? await _releaseSearchService.MovieSearch(movieId, true, true, indexerIds)
+                    : await _releaseSearchService.MovieSearch(movieId, true, true);
                 var prioritizedDecisions = _prioritizeDownloadDecision.PrioritizeDecisionsForMovies(decisions);
                 var history = _historyService.FindByMovieId(movieId);
 

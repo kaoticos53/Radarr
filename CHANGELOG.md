@@ -1,0 +1,15 @@
+# Changelog
+
+Todos los cambios notables en la infraestructura SDD y futuras funcionalidades del repositorio se documentarán en este archivo.
+
+El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
+
+## [Unreleased]
+
+### Added
+- Preselección opcional de indexadores (`indexerIds`) en `GET /api/v3/release` y `ISearchForReleases.MovieSearch`, extracción de atributos multimedia (`ReleaseMediaAttributesParser`) en `ReleaseResource`, operadores `regex`/`notRegex`, y barra + panel de filtro avanzado en `InteractiveSearch` (`[SPEC-0002]`, `[ADR-0003]`).
+- Gobernanza SDD y guía canónica para agentes de IA en [`AGENTS.md`](AGENTS.md) (`[SPEC-0001]`, `[ADR-0001]`).
+- Memoria persistente del producto y registro de incógnitas en [`.ai/memory/project.md`](.ai/memory/project.md) y [`.ai/memory/open-questions.md`](.ai/memory/open-questions.md).
+- Flujos estandarizados SDD y protocolo de sesiones en [`.ai/workflows/`](.ai/workflows/spec-driven-development.md) y [`.ai/sessions/`](.ai/sessions/INDEX.md).
+- Visión general arquitectónica en [`docs/architecture/overview.md`](docs/architecture/overview.md) y 5 mapas de clases verificados en [`docs/architecture/class-maps/`](docs/architecture/class-maps/README.md) (`[ADR-0002]`).
+- Plantillas y documentos fundacionales en [`docs/specs/`](docs/specs/0001-baseline-arquitectura-y-gobernanza-sdd.md) y [`docs/architecture/adr/`](docs/architecture/adr/0001-adopcion-sdd-y-gobernanza-ia.md).

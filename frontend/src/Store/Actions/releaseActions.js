@@ -74,6 +74,28 @@ export const defaultState = {
       key: 'all',
       label: () => translate('All'),
       filters: []
+    },
+    {
+      key: 'approved',
+      label: () => translate('ApprovedOnly'),
+      filters: [
+        {
+          key: 'approved',
+          value: true,
+          type: filterTypes.EQUAL
+        }
+      ]
+    },
+    {
+      key: 'freeleech',
+      label: () => translate('FreeleechOnly'),
+      filters: [
+        {
+          key: 'indexerFlags',
+          value: 'G_Freeleech',
+          type: filterTypes.CONTAINS
+        }
+      ]
     }
   ],
 
@@ -134,6 +156,83 @@ export const defaultState = {
         default:
           return false;
       }
+    },
+
+    approved: function(item, value, type) {
+      const isApproved = item.approved ?? (item.rejections || []).length === 0;
+
+      if (type === filterTypes.EQUAL) {
+        return isApproved === value;
+      }
+
+      if (type === filterTypes.NOT_EQUAL) {
+        return isApproved !== value;
+      }
+
+      return false;
+    },
+
+    customFormats: function(item, filterValue, type) {
+      const predicate = filterTypePredicates[type];
+      const names = (item.customFormats || []).map((cf) => cf.name);
+
+      return predicate(names, filterValue);
+    },
+
+    indexerFlags: function(item, filterValue, type) {
+      const predicate = filterTypePredicates[type];
+      const flags = item.indexerFlags || [];
+
+      return predicate(flags, filterValue);
+    },
+
+    rejections: function(item, filterValue, type) {
+      const predicate = filterTypePredicates[type];
+      const rejectionText = (item.rejections || []).join(' ');
+
+      return predicate(rejectionText, filterValue);
+    },
+
+    resolution: function(item, value, type) {
+      const resolution = item.resolution ?? item.quality?.quality?.resolution ?? 0;
+
+      if (type === filterTypes.EQUAL) {
+        return resolution === value;
+      }
+
+      if (type === filterTypes.NOT_EQUAL) {
+        return resolution !== value;
+      }
+
+      return false;
+    },
+
+    source: function(item, filterValue, type) {
+      const predicate = filterTypePredicates[type];
+      const source = item.source ?? item.quality?.quality?.source ?? '';
+
+      return predicate(source, filterValue);
+    },
+
+    hdrFormats: function(item, filterValue, type) {
+      const predicate = filterTypePredicates[type];
+      const hdrFormats = item.hdrFormats || [];
+
+      return predicate(hdrFormats, filterValue);
+    },
+
+    historyFailed: function(item, value, type) {
+      const hasFailed = Boolean(item.history && item.history.failed);
+
+      if (type === filterTypes.EQUAL) {
+        return hasFailed === value;
+      }
+
+      if (type === filterTypes.NOT_EQUAL) {
+        return hasFailed !== value;
+      }
+
+      return false;
     }
   },
 
@@ -216,6 +315,157 @@ export const defaultState = {
       label: () => translate('MovieRequested'),
       type: filterBuilderTypes.EXACT,
       valueType: filterBuilderValueTypes.BOOL
+    },
+    {
+      name: 'approved',
+      label: () => translate('ApprovedOnly'),
+      type: filterBuilderTypes.EXACT,
+      valueType: filterBuilderValueTypes.BOOL
+    },
+    {
+      name: 'resolution',
+      label: () => translate('Resolution'),
+      type: filterBuilderTypes.EXACT,
+      optionsSelector: function(items) {
+        const seen = new Set();
+
+        const list = items.reduce((acc, release) => {
+          const res = release.resolution ?? release.quality?.quality?.resolution ?? 0;
+
+          if (res > 0 && !seen.has(res)) {
+            seen.add(res);
+            acc.push({
+              id: res,
+              name: `${res}p`
+            });
+          }
+
+          return acc;
+        }, []);
+
+        return list.sort((a, b) => b.id - a.id);
+      }
+    },
+    {
+      name: 'source',
+      label: () => translate('Source'),
+      type: filterBuilderTypes.EXACT,
+      optionsSelector: function(items) {
+        const seen = new Set();
+
+        const list = items.reduce((acc, release) => {
+          const src = release.source ?? release.quality?.quality?.source;
+
+          if (src && !seen.has(src)) {
+            seen.add(src);
+            acc.push({
+              id: src,
+              name: src
+            });
+          }
+
+          return acc;
+        }, []);
+
+        return list.sort(sortByProp('name'));
+      }
+    },
+    {
+      name: 'videoCodec',
+      label: () => translate('VideoCodec'),
+      type: filterBuilderTypes.STRING
+    },
+    {
+      name: 'audioCodec',
+      label: () => translate('AudioCodec'),
+      type: filterBuilderTypes.STRING
+    },
+    {
+      name: 'hdrFormats',
+      label: () => translate('HdrFormat'),
+      type: filterBuilderTypes.ARRAY,
+      optionsSelector: function(items) {
+        const seen = new Set();
+
+        const list = items.reduce((acc, release) => {
+          (release.hdrFormats || []).forEach((hdr) => {
+            if (!seen.has(hdr)) {
+              seen.add(hdr);
+              acc.push({
+                id: hdr,
+                name: hdr
+              });
+            }
+          });
+
+          return acc;
+        }, []);
+
+        return list.sort(sortByProp('name'));
+      }
+    },
+    {
+      name: 'customFormats',
+      label: () => translate('CustomFormats'),
+      type: filterBuilderTypes.ARRAY,
+      optionsSelector: function(items) {
+        const seen = new Set();
+
+        const list = items.reduce((acc, release) => {
+          (release.customFormats || []).forEach((cf) => {
+            if (!seen.has(cf.name)) {
+              seen.add(cf.name);
+              acc.push({
+                id: cf.name,
+                name: cf.name
+              });
+            }
+          });
+
+          return acc;
+        }, []);
+
+        return list.sort(sortByProp('name'));
+      }
+    },
+    {
+      name: 'indexerFlags',
+      label: () => translate('IndexerFlags'),
+      type: filterBuilderTypes.ARRAY,
+      optionsSelector: function(items) {
+        const seen = new Set();
+
+        const list = items.reduce((acc, release) => {
+          (release.indexerFlags || []).forEach((flag) => {
+            if (!seen.has(flag)) {
+              seen.add(flag);
+              acc.push({
+                id: flag,
+                name: flag
+              });
+            }
+          });
+
+          return acc;
+        }, []);
+
+        return list.sort(sortByProp('name'));
+      }
+    },
+    {
+      name: 'releaseGroup',
+      label: () => translate('ReleaseGroup'),
+      type: filterBuilderTypes.STRING
+    },
+    {
+      name: 'edition',
+      label: () => translate('Edition'),
+      type: filterBuilderTypes.STRING
+    },
+    {
+      name: 'rejections',
+      label: () => translate('Rejections'),
+      type: filterBuilderTypes.STRING
     }
   ],
   selectedFilterKey: 'all'

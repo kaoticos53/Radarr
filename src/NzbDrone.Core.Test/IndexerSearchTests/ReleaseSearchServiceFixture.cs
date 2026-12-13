@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -155,6 +156,64 @@ namespace NzbDrone.Core.Test.IndexerSearchTests
             var criteria = allCriteria.OfType<MovieSearchCriteria>().ToList();
 
             criteria.Count.Should().Be(0);
+        }
+
+        [Test]
+        public async Task should_filter_interactive_search_to_requested_indexer_ids()
+        {
+            var secondIndexer = new Mock<IIndexer>();
+            secondIndexer.SetupGet(s => s.Definition).Returns(new IndexerDefinition { Id = 2 });
+            secondIndexer.SetupGet(s => s.SupportsSearch).Returns(true);
+
+            Mocker.GetMock<IIndexerFactory>()
+                  .Setup(s => s.InteractiveSearchEnabled(true))
+                  .Returns(new List<IIndexer> { _mockIndexer.Object, secondIndexer.Object });
+
+            var firstCriteria = WatchForSearchCriteria();
+            var secondCriteria = new List<SearchCriteriaBase>();
+            secondIndexer.Setup(v => v.Fetch(It.IsAny<MovieSearchCriteria>()))
+                .Callback<MovieSearchCriteria>(s => secondCriteria.Add(s))
+                .Returns(Task.FromResult<IList<Parser.Model.ReleaseInfo>>(new List<Parser.Model.ReleaseInfo>()));
+
+            await Subject.MovieSearch(_movie, true, true, new[] { 2 });
+
+            firstCriteria.Count.Should().Be(0);
+            secondCriteria.Count.Should().Be(1);
+            secondCriteria[0].IndexerIds.Should().BeEquivalentTo(new[] { 2 });
+        }
+
+        [Test]
+        public async Task should_not_include_requested_indexer_when_tags_do_not_match()
+        {
+            _mockIndexer.SetupGet(s => s.Definition).Returns(new IndexerDefinition
+            {
+                Id = 2,
+                Tags = new HashSet<int> { 99 }
+            });
+
+            Mocker.GetMock<IIndexerFactory>()
+                  .Setup(s => s.InteractiveSearchEnabled(true))
+                  .Returns(new List<IIndexer> { _mockIndexer.Object });
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.MovieSearch(_movie, true, true, new[] { 2 });
+
+            allCriteria.Count.Should().Be(0);
+        }
+
+        [Test]
+        public async Task should_search_all_eligible_indexers_when_indexer_ids_empty_or_null()
+        {
+            Mocker.GetMock<IIndexerFactory>()
+                  .Setup(s => s.InteractiveSearchEnabled(true))
+                  .Returns(new List<IIndexer> { _mockIndexer.Object });
+
+            var allCriteria = WatchForSearchCriteria();
+
+            await Subject.MovieSearch(_movie, true, true, Array.Empty<int>());
+
+            allCriteria.Count.Should().Be(1);
         }
     }
 }

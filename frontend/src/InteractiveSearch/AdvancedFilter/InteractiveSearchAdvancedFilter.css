@@ -1,0 +1,164 @@
+.container {
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--borderColor);
+  border-radius: 4px;
+  background-color: var(--defaultBackgroundColor);
+}
+
+.quickBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.searchInputWrapper {
+  display: flex;
+  align-items: center;
+  flex: 1 1 240px;
+  margin-right: 8px;
+  margin-bottom: 6px;
+}
+
+.searchInput {
+  composes: input from '~Components/Form/TextInput.css';
+
+  flex: 1 1 auto;
+  min-width: 160px;
+}
+
+.regexButton {
+  margin-left: 6px;
+}
+
+.quickControl {
+  margin-right: 8px;
+  margin-bottom: 6px;
+}
+
+.protocolSelect {
+  composes: select from '~Components/Form/SelectInput.css';
+
+  width: 140px;
+}
+
+.counter {
+  margin-right: 8px;
+  margin-bottom: 6px;
+  color: var(--helpTextColor);
+  font-size: 12px;
+}
+
+.saveBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--borderColor);
+}
+
+.saveInput {
+  composes: input from '~Components/Form/TextInput.css';
+
+  margin-right: 8px;
+  width: 220px;
+}
+
+.regexError {
+  margin-top: 4px;
+  color: var(--dangerColor);
+  font-size: 12px;
+}
+
+.advancedPanel {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borderColor);
+}
+
+.section {
+  margin-bottom: 10px;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.sectionTitle {
+  color: var(--dimColor);
+  text-transform: uppercase;
+  font-weight: 600;
+  font-size: 12px;
+}
+
+.chipList {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.chip {
+  margin-right: 6px;
+  margin-bottom: 6px;
+  padding: 3px 8px;
+  border: 1px solid var(--inputBorderColor);
+  border-radius: 3px;
+  background-color: transparent;
+  color: var(--textColor);
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--primaryColor);
+  }
+}
+
+.chipSelected {
+  composes: chip;
+
+  border-color: var(--primaryColor);
+  background-color: var(--primaryColor);
+  color: var(--white);
+}
+
+.chipExcluded {
+  composes: chip;
+
+  border-color: var(--dangerColor);
+  background-color: var(--dangerColor);
+  color: var(--white);
+}
+
+.rangeGrid {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.rangeField {
+  display: flex;
+  flex-direction: column;
+  margin-right: 12px;
+  margin-bottom: 8px;
+  min-width: 120px;
+}
+
+.rangeLabel {
+  margin-bottom: 3px;
+  color: var(--dimColor);
+  font-size: 12px;
+}
+
+.checkboxRow {
+  display: flex;
+  align-items: center;
+  margin-top: 4px;
+}
+
+.checkboxLabel {
+  margin-left: 6px;
+  font-size: 13px;
+}

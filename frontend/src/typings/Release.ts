@@ -23,8 +23,19 @@ interface Release {
   customFormatScore: number;
   mappedMovieId?: number;
   indexerFlags: string[];
+  approved?: boolean;
+  rejected?: boolean;
+  temporarilyRejected?: boolean;
   rejections: string[];
   history?: ReleaseHistory;
+  releaseGroup?: string;
+  edition?: string;
+  resolution?: number;
+  source?: string;
+  videoCodec?: string;
+  audioCodec?: string;
+  audioChannels?: string;
+  hdrFormats?: string[];
   movieRequested: boolean;
   downloadAllowed: boolean;
 

@@ -6,6 +6,7 @@ using System.Text.Json.Serialization;
 using NzbDrone.Core.DecisionEngine;
 using NzbDrone.Core.Indexers;
 using NzbDrone.Core.Languages;
+using NzbDrone.Core.Parser;
 using NzbDrone.Core.Parser.Model;
 using NzbDrone.Core.Qualities;
 using Radarr.Api.V3.CustomFormats;
@@ -56,6 +57,12 @@ namespace Radarr.Api.V3.Indexers
         public int? Leechers { get; set; }
         public DownloadProtocol Protocol { get; set; }
         public dynamic IndexerFlags { get; set; }
+        public int Resolution { get; set; }
+        public string Source { get; set; }
+        public string VideoCodec { get; set; }
+        public string AudioCodec { get; set; }
+        public string AudioChannels { get; set; }
+        public List<string> HdrFormats { get; set; }
 
         // Sent when queuing an unknown release
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
@@ -80,6 +87,7 @@ namespace Radarr.Api.V3.Indexers
             var remoteMovie = model.RemoteMovie;
             var torrentInfo = (model.RemoteMovie.Release as TorrentInfo) ?? new TorrentInfo();
             var indexerFlags = torrentInfo.IndexerFlags.ToString().Split(new[] { ", " }, StringSplitOptions.None).Where(x => x != "0");
+            var mediaAttributes = ReleaseMediaAttributesParser.Parse(releaseInfo.Title);
 
             // TODO: Clean this mess up. don't mix data from multiple classes, use sub-resources instead? (Got a huge Deja Vu, didn't we talk about this already once?)
             return new ReleaseResource
@@ -122,7 +130,13 @@ namespace Radarr.Api.V3.Indexers
                 Seeders = torrentInfo.Seeders,
                 Leechers = (torrentInfo.Peers.HasValue && torrentInfo.Seeders.HasValue) ? (torrentInfo.Peers.Value - torrentInfo.Seeders.Value) : (int?)null,
                 Protocol = releaseInfo.DownloadProtocol,
-                IndexerFlags = indexerFlags
+                IndexerFlags = indexerFlags,
+                Resolution = parsedMovieInfo.Quality?.Quality?.Resolution ?? 0,
+                Source = parsedMovieInfo.Quality?.Quality?.Source.ToString(),
+                VideoCodec = mediaAttributes.VideoCodec,
+                AudioCodec = mediaAttributes.AudioCodec,
+                AudioChannels = mediaAttributes.AudioChannels,
+                HdrFormats = mediaAttributes.HdrFormats
             };
         }
 
