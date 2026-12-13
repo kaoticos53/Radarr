@@ -13,6 +13,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Filtros de búsqueda automáticos persistentes (`SearchFilter`, `SearchFilterEvaluator`, `SearchFilterSpecification`), migración `244_add_search_filters`, API `/api/v3/searchfilter`, parámetro `includeHidden` en `/api/v3/release` y sección **Settings → Search Filters** (`/settings/searchfilters`) (`[SPEC-0003]`, `[ADR-0004]`).
 
 ### Changed
+- Modularización de `EditSearchFilterModalContent.tsx` en secciones bajo `frontend/src/Settings/SearchFilters/Sections/` + `useSearchFilterDraft.ts` y migración completa de opciones (`/indexer`, `/tag`, `/language`) a `@tanstack/react-query` en `useSearchFilterOptions.ts`, resolviendo `Q-002` (`[SPEC-0007]`, `[ADR-0006]`).
 - Caché en memoria con `ICacheManager` en `SearchFilterService`, parseo único `RemoteMovie.MediaAttributes`, detección tipada `IndexerFlags.G_Freeleech`, validación de regex en `SearchFilterController`, `includeHidden` en `ReleaseController.GetRss` y división de términos por salto de línea en `EditSearchFilterModalContent` (`[SPEC-0004]`).
 - Preselección opcional de indexadores (`indexerIds`) en `GET /api/v3/release` y `ISearchForReleases.MovieSearch`, extracción de atributos multimedia (`ReleaseMediaAttributesParser`) en `ReleaseResource`, operadores `regex`/`notRegex`, y barra + panel de filtro avanzado en `InteractiveSearch` (`[SPEC-0002]`, `[ADR-0003]`).
 - Gobernanza SDD y guía canónica para agentes de IA en [`AGENTS.md`](AGENTS.md) (`[SPEC-0001]`, `[ADR-0001]`).

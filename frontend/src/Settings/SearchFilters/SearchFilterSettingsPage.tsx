@@ -15,7 +15,11 @@ import SettingsToolbar from 'Settings/SettingsToolbar';
 import translate from 'Utilities/String/translate';
 import EditSearchFilterModal from './EditSearchFilterModal';
 import ImportSearchFiltersModal from './ImportSearchFiltersModal';
-import { DEFAULT_SEARCH_FILTER, SearchFilter } from './SearchFilter';
+import {
+  DEFAULT_SEARCH_FILTER,
+  downloadSearchFiltersJson,
+  SearchFilter,
+} from './SearchFilter';
 import SearchFilterCard from './SearchFilterCard';
 import {
   SEARCH_FILTER_PRESETS,
@@ -144,18 +148,7 @@ function SearchFilterSettingsPage() {
   );
 
   const handleExportPress = useCallback(() => {
-    const portableFilters = filters.map(({ id: _id, ...rest }) => rest);
-    const blob = new Blob([JSON.stringify(portableFilters, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'radarr-search-filters.json';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadSearchFiltersJson(filters);
   }, [filters]);
 
   const handleImportOpen = useCallback(() => {

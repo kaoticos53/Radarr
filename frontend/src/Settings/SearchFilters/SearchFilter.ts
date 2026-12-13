@@ -164,3 +164,52 @@ export interface SearchFilterImportResult {
   errors: string[];
   filters: SearchFilter[];
 }
+
+export function getDetectedAttributeBadges(
+  data?: SearchFilterTestResult
+): string[] {
+  if (!data) {
+    return [];
+  }
+
+  const badges: string[] = [];
+  if (data.resolution > 0) {
+    badges.push(`${data.resolution}p`);
+  }
+  if (data.source) {
+    badges.push(data.source);
+  }
+  if (data.videoCodec) {
+    badges.push(data.videoCodec);
+  }
+  if (data.audioCodec) {
+    badges.push(data.audioCodec);
+  }
+  if (data.audioChannels) {
+    badges.push(data.audioChannels);
+  }
+  badges.push(...data.hdrFormats, ...data.languages);
+  if (data.releaseGroup) {
+    badges.push(data.releaseGroup);
+  }
+  if (data.edition) {
+    badges.push(data.edition);
+  }
+
+  return badges;
+}
+
+export function downloadSearchFiltersJson(filters: SearchFilter[]) {
+  const portableFilters = filters.map(({ id: _id, ...rest }) => rest);
+  const blob = new Blob([JSON.stringify(portableFilters, null, 2)], {
+    type: 'application/json',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'radarr-search-filters.json';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
