@@ -60,6 +60,9 @@ dotnet run --no-build --project src/NzbDrone.Console/Radarr.Console.csproj -p:So
 
 # Ejecutar pruebas unitarias filtradas directamente con dotnet test sobre ensamblados en _tests/
 dotnet test _tests/Radarr.Core.Test.dll --filter:"Category!=ManualTest&Category!=IntegrationTest&Category!=AutomationTest&Category!=LINUX"
+
+# Ejecutar pruebas DbTest / MigrationTest contra una instancia efímera de PostgreSQL en Windows
+.\scripts\test-postgres.ps1
 ```
 
 ### Frontend (React + TypeScript)
@@ -83,6 +86,9 @@ yarn stylelint-windows   # En Linux/macOS: yarn stylelint-linux
 
 ```bash
 ./docs.sh Windows   # o Linux / Mac
+
+# Alternativa offline local en Windows (arranca instancia temporal Debug y guarda src/Radarr.Api.V3/openapi.json):
+.\scripts\update-openapi.ps1
 ```
 
 ## 4. Reglas de Arquitectura e Inversión de Dependencias

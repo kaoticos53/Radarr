@@ -7,6 +7,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ## [Unreleased]
 
 ### Added
+- Scripts reproducibles `scripts/update-openapi.ps1` (regeneración local de `src/Radarr.Api.V3/openapi.json`) y `scripts/test-postgres.ps1` (validación efímera real en PostgreSQL 17), más `SearchFilterRepositoryFixture` (`[SPEC-0008]`, `[ADR-0007]`).
 - Reglas avanzadas (`RequireAllTerms` `AND`/`OR`, listas de exclusión, `LanguageIds`), presets rápidos y exportar/importar JSON (`POST /api/v3/searchfilter/import`) en Search Filters (`[SPEC-0006]`, `[ADR-0005]`).
 - Visibilidad de releases ocultas (`X-Radarr-Hidden-Release-Count` + banner en `InteractiveSearch`), endpoint/UI **"Test Filter"** (`POST /api/v3/searchfilter/test`) y conversión directa *"Save as Search Filter"* desde `InteractiveSearch` (`[SPEC-0005]`).
 - Script de desarrollo integrado `scripts/dev-run.ps1` para Windows y soporte `SDR` en Search Filters (`[SPEC-0004]`).
