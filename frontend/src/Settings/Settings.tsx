@@ -44,6 +44,14 @@ function Settings() {
           {translate('CustomFormatsSettingsSummary')}
         </div>
 
+        <Link className={styles.link} to="/settings/searchfilters">
+          {translate('SearchFilters')}
+        </Link>
+
+        <div className={styles.summary}>
+          {translate('SearchFiltersSettingsSummary')}
+        </div>
+
         <Link className={styles.link} to="/settings/indexers">
           {translate('Indexers')}
         </Link>

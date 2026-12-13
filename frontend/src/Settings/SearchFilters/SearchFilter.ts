@@ -1,0 +1,110 @@
+export type SearchFilterAction = 'hide' | 'reject';
+
+export interface SearchFilterCriteria {
+  resolutions: number[];
+  sources: string[];
+  videoCodecs: string[];
+  audioCodecs: string[];
+  audioChannels: string[];
+  hdrFormats: string[];
+  languages: string[];
+  edition?: string;
+  releaseGroup?: string;
+  minSizeGb?: number | null;
+  maxSizeGb?: number | null;
+  minSeeders?: number | null;
+  maxAgeDays?: number | null;
+  protocol?: 'usenet' | 'torrent' | null;
+  freeleechOnly: boolean;
+  requiredTerms: string[];
+  ignoredTerms: string[];
+}
+
+export interface SearchFilter {
+  id: number;
+  name: string;
+  enabled: boolean;
+  action: SearchFilterAction;
+  criteria: SearchFilterCriteria;
+  indexerIds: number[];
+  tags: number[];
+}
+
+export const DEFAULT_SEARCH_FILTER: Omit<SearchFilter, 'id'> = {
+  name: '',
+  enabled: true,
+  action: 'hide',
+  criteria: {
+    resolutions: [],
+    sources: [],
+    videoCodecs: [],
+    audioCodecs: [],
+    audioChannels: [],
+    hdrFormats: [],
+    languages: [],
+    edition: '',
+    releaseGroup: '',
+    minSizeGb: null,
+    maxSizeGb: null,
+    minSeeders: null,
+    maxAgeDays: null,
+    protocol: null,
+    freeleechOnly: false,
+    requiredTerms: [],
+    ignoredTerms: [],
+  },
+  indexerIds: [],
+  tags: [],
+};
+
+export const RESOLUTION_OPTIONS = [2160, 1080, 720, 576, 480];
+
+export const SOURCE_OPTIONS = [
+  'BLURAY',
+  'WEBDL',
+  'WEBRIP',
+  'TV',
+  'DVD',
+  'CAM',
+  'TELESYNC',
+  'TELECINE',
+  'WORKPRINT',
+];
+
+export const VIDEO_CODEC_OPTIONS = [
+  'AV1',
+  'HEVC',
+  'H.264',
+  'VP9',
+  'VC-1',
+  'MPEG-2',
+  'XviD',
+  'DivX',
+];
+
+export const AUDIO_CODEC_OPTIONS = [
+  'TrueHD Atmos',
+  'TrueHD',
+  'DTS-X',
+  'DTS-HD MA',
+  'DTS-HD',
+  'DTS',
+  'DDP Atmos',
+  'DDP',
+  'DD',
+  'FLAC',
+  'PCM',
+  'Opus',
+  'AAC',
+  'MP3',
+];
+
+export const AUDIO_CHANNEL_OPTIONS = ['7.1', '5.1', '2.0', '1.0'];
+
+export const HDR_FORMAT_OPTIONS = [
+  'Dolby Vision',
+  'HDR10+',
+  'HDR10',
+  'HDR',
+  'HLG',
+];

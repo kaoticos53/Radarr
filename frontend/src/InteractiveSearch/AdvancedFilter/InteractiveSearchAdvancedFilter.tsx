@@ -26,9 +26,11 @@ interface InteractiveSearchAdvancedFilterProps {
   isFetching: boolean;
   availableIndexers: Indexer[];
   selectedSearchIndexerIds: number[];
+  includeHidden: boolean;
   filterState: ReleaseAdvancedFilterState;
   onFilterChange: (nextState: ReleaseAdvancedFilterState) => void;
   onSelectedSearchIndexersChange: (indexerIds: number[]) => void;
+  onIncludeHiddenChange: (includeHidden: boolean) => void;
   onSearchSelectedIndexers: () => void;
   onSaveCustomFilter: (label: string) => void;
 }
@@ -70,9 +72,11 @@ function InteractiveSearchAdvancedFilter({
   isFetching,
   availableIndexers,
   selectedSearchIndexerIds,
+  includeHidden,
   filterState,
   onFilterChange,
   onSelectedSearchIndexersChange,
+  onIncludeHiddenChange,
   onSearchSelectedIndexers,
   onSaveCustomFilter,
 }: InteractiveSearchAdvancedFilterProps) {
@@ -143,6 +147,13 @@ function InteractiveSearchAdvancedFilter({
       });
     },
     [filterState, onFilterChange]
+  );
+
+  const handleIncludeHiddenChange = useCallback(
+    ({ value }: CheckInputChanged) => {
+      onIncludeHiddenChange(value);
+    },
+    [onIncludeHiddenChange]
   );
 
   const handleProtocolChange = useCallback(
@@ -835,6 +846,17 @@ function InteractiveSearchAdvancedFilter({
             />
             <span className={styles.checkboxLabel}>
               {translate('HidePreviouslyFailed')}
+            </span>
+          </div>
+
+          <div className={styles.checkboxRow}>
+            <CheckInput
+              name="includeHidden"
+              value={includeHidden}
+              onChange={handleIncludeHiddenChange}
+            />
+            <span className={styles.checkboxLabel}>
+              {translate('IncludeHiddenSearchFilters')}
             </span>
           </div>
         </div>

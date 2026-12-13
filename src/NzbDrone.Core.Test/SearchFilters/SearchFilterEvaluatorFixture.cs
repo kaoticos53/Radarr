@@ -1,0 +1,177 @@
+using System;
+using System.Collections.Generic;
+using FluentAssertions;
+using NUnit.Framework;
+using NzbDrone.Core.Indexers;
+using NzbDrone.Core.Languages;
+using NzbDrone.Core.Parser.Model;
+using NzbDrone.Core.Profiles.Releases;
+using NzbDrone.Core.Qualities;
+using NzbDrone.Core.SearchFilters;
+using NzbDrone.Core.Test.Framework;
+
+namespace NzbDrone.Core.Test.SearchFilters
+{
+    [TestFixture]
+    public class SearchFilterEvaluatorFixture : CoreTest<SearchFilterEvaluator>
+    {
+        private RemoteMovie _remoteMovie;
+
+        [SetUp]
+        public void SetUp()
+        {
+            Mocker.SetConstant<ITermMatcherService>(Mocker.Resolve<TermMatcherService>());
+
+            _remoteMovie = new RemoteMovie
+            {
+                Release = new TorrentInfo
+                {
+                    Title = "Dune.Part.Two.2024.IMAX.2160p.UHD.BluRay.REMUX.DV.HDR10+.HEVC.TrueHD.7.1.Atmos-FraMeSToR",
+                    DownloadProtocol = DownloadProtocol.Torrent,
+                    Size = 50L * 1024L * 1024L * 1024L,
+                    PublishDate = DateTime.UtcNow.AddDays(-3),
+                    Seeders = 25,
+                    IndexerFlags = IndexerFlags.G_Freeleech
+                },
+                ParsedMovieInfo = new ParsedMovieInfo
+                {
+                    Quality = new QualityModel(Quality.Remux2160p),
+                    Edition = "IMAX",
+                    ReleaseGroup = "FraMeSToR",
+                    Languages = new List<Language> { Language.English, Language.Spanish }
+                },
+                Languages = new List<Language> { Language.English, Language.Spanish }
+            };
+        }
+
+        [Test]
+        public void should_match_when_all_criteria_are_satisfied()
+        {
+            var filter = new SearchFilter
+            {
+                Name = "4K HDR Quality",
+                Criteria = new SearchFilterCriteria
+                {
+                    Resolutions = new List<int> { 2160 },
+                    Sources = new List<string> { "BLURAY" },
+                    VideoCodecs = new List<string> { "HEVC" },
+                    AudioCodecs = new List<string> { "TrueHD Atmos" },
+                    AudioChannels = new List<string> { "7.1" },
+                    HdrFormats = new List<string> { "Dolby Vision" },
+                    Languages = new List<string> { "Spanish" },
+                    Edition = "IMAX",
+                    ReleaseGroup = "FraMeSToR",
+                    MinSizeGb = 20,
+                    MaxSizeGb = 80,
+                    MinSeeders = 10,
+                    MaxAgeDays = 10,
+                    Protocol = DownloadProtocol.Torrent,
+                    FreeleechOnly = true,
+                    RequiredTerms = new List<string> { "/FraMeSToR/i" },
+                    IgnoredTerms = new List<string> { "CAM", "TS" }
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeTrue();
+        }
+
+        [Test]
+        public void should_mismatch_when_resolution_does_not_match()
+        {
+            var filter = new SearchFilter
+            {
+                Name = "1080p Only",
+                Criteria = new SearchFilterCriteria
+                {
+                    Resolutions = new List<int> { 1080 }
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeFalse();
+            result.FailureReason.Should().Contain("2160p");
+        }
+
+        [Test]
+        public void should_mismatch_when_hdr_or_codec_missing()
+        {
+            _remoteMovie.Release.Title = "Movie.2024.1080p.WEB-DL.H.264.AAC2.0-GRP";
+            _remoteMovie.ParsedMovieInfo.Quality = new QualityModel(Quality.WEBDL1080p);
+
+            var filter = new SearchFilter
+            {
+                Name = "HEVC + HDR",
+                Criteria = new SearchFilterCriteria
+                {
+                    VideoCodecs = new List<string> { "HEVC" },
+                    HdrFormats = new List<string> { "HDR10" }
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeFalse();
+        }
+
+        [Test]
+        public void should_mismatch_when_ignored_regex_matches()
+        {
+            var filter = new SearchFilter
+            {
+                Name = "No Remux",
+                Criteria = new SearchFilterCriteria
+                {
+                    IgnoredTerms = new List<string> { "/\\bREMUX\\b/i" }
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeFalse();
+            result.FailureReason.Should().Contain("ignored");
+        }
+
+        [Test]
+        public void should_mismatch_when_seeders_below_minimum_on_torrent()
+        {
+            ((TorrentInfo)_remoteMovie.Release).Seeders = 2;
+
+            var filter = new SearchFilter
+            {
+                Name = "Well Seeded",
+                Criteria = new SearchFilterCriteria
+                {
+                    MinSeeders = 10
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeFalse();
+            result.FailureReason.Should().Contain("Seeders");
+        }
+
+        [Test]
+        public void should_mismatch_when_freeleech_required_and_missing()
+        {
+            ((TorrentInfo)_remoteMovie.Release).IndexerFlags = 0;
+
+            var filter = new SearchFilter
+            {
+                Name = "Freeleech",
+                Criteria = new SearchFilterCriteria
+                {
+                    FreeleechOnly = true
+                }
+            };
+
+            var result = Subject.Evaluate(_remoteMovie, filter);
+
+            result.IsMatch.Should().BeFalse();
+            result.FailureReason.Should().Contain("Freeleech");
+        }
+    }
+}

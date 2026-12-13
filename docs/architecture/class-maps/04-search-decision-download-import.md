@@ -229,3 +229,7 @@ classDiagram
 ### D. Extensiones de Búsqueda Interactiva y Atributos Técnicos (`[SPEC-0002]`, `[ADR-0003]`)
 - `SearchCriteriaBase.IndexerIds` (`List<int>`): restringe las consultas de `ReleaseSearchService.MovieSearch(..., indexerIds)` por intersección tras aplicar habilitación interactiva y `Tags`.
 - `ReleaseMediaAttributesParser` + `ReleaseMediaAttributes` (`NzbDrone.Core.Parser`): extrae `VideoCodec`, `AudioCodec`, `AudioChannels` y `HdrFormats` desde `ReleaseInfo.Title`.
+
+### E. Filtros de Búsqueda Automáticos (`[SPEC-0003]`, `[ADR-0004]`)
+- `NzbDrone.Core.SearchFilters`: `SearchFilter` (`Action`: `Hide` | `Reject`, `Criteria`: `SearchFilterCriteria`, `IndexerIds`, `Tags`), `SearchFilterRepository` (`ISearchFilterRepository`), `SearchFilterService` (`ISearchFilterService`, `EnabledFor(movieTags, indexerId)`), `SearchFilterEvaluator` (`ISearchFilterEvaluator`, evalúa resolución, fuente, códecs vídeo/audio, canales, HDR, idiomas, edición, grupo, tamaño, seeders, edad, protocolo, Freeleech y términos/regex).
+- `SearchFilterSpecification` (`IDownloadDecisionEngineSpecification`): integrado en `DownloadDecisionMaker` (aplica en búsqueda interactiva, automática y RSS Sync), emitiendo `DownloadRejectionReason.SearchFilterHidden` (si falla un filtro `Hide`, con prioridad sobre `Reject`) o `DownloadRejectionReason.SearchFilter` (si falla un filtro `Reject`).

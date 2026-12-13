@@ -7,6 +7,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 ## [Unreleased]
 
 ### Added
+- Filtros de búsqueda automáticos persistentes (`SearchFilter`, `SearchFilterEvaluator`, `SearchFilterSpecification`), migración `244_add_search_filters`, API `/api/v3/searchfilter`, parámetro `includeHidden` en `/api/v3/release` y sección **Settings → Search Filters** (`/settings/searchfilters`) (`[SPEC-0003]`, `[ADR-0004]`).
 - Preselección opcional de indexadores (`indexerIds`) en `GET /api/v3/release` y `ISearchForReleases.MovieSearch`, extracción de atributos multimedia (`ReleaseMediaAttributesParser`) en `ReleaseResource`, operadores `regex`/`notRegex`, y barra + panel de filtro avanzado en `InteractiveSearch` (`[SPEC-0002]`, `[ADR-0003]`).
 - Gobernanza SDD y guía canónica para agentes de IA en [`AGENTS.md`](AGENTS.md) (`[SPEC-0001]`, `[ADR-0001]`).
 - Memoria persistente del producto y registro de incógnitas en [`.ai/memory/project.md`](.ai/memory/project.md) y [`.ai/memory/open-questions.md`](.ai/memory/open-questions.md).

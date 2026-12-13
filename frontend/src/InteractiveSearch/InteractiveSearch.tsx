@@ -160,6 +160,7 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
   const [selectedSearchIndexerIds, setSelectedSearchIndexerIds] = useState<
     number[]
   >([]);
+  const [includeHidden, setIncludeHidden] = useState(false);
 
   const dispatch = useDispatch();
 
@@ -190,13 +191,33 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
   );
 
   const handleSearchSelectedIndexers = useCallback(() => {
-    const payload: InteractiveSearchPayload =
-      selectedSearchIndexerIds.length > 0
-        ? { ...searchPayload, indexerIds: selectedSearchIndexerIds }
-        : { ...searchPayload };
+    const payload: InteractiveSearchPayload = {
+      ...searchPayload,
+      ...(selectedSearchIndexerIds.length > 0
+        ? { indexerIds: selectedSearchIndexerIds }
+        : {}),
+      ...(includeHidden ? { includeHidden: true } : {}),
+    };
 
     dispatch(fetchReleases(payload));
-  }, [dispatch, searchPayload, selectedSearchIndexerIds]);
+  }, [dispatch, includeHidden, searchPayload, selectedSearchIndexerIds]);
+
+  const handleIncludeHiddenChange = useCallback(
+    (nextIncludeHidden: boolean) => {
+      setIncludeHidden(nextIncludeHidden);
+
+      const payload: InteractiveSearchPayload = {
+        ...searchPayload,
+        ...(selectedSearchIndexerIds.length > 0
+          ? { indexerIds: selectedSearchIndexerIds }
+          : {}),
+        ...(nextIncludeHidden ? { includeHidden: true } : {}),
+      };
+
+      dispatch(fetchReleases(payload));
+    },
+    [dispatch, searchPayload, selectedSearchIndexerIds]
+  );
 
   const handleSaveCustomFilter = useCallback(
     (label: string) => {
@@ -257,9 +278,11 @@ function InteractiveSearch({ searchPayload }: InteractiveSearchProps) {
         isFetching={isFetching}
         availableIndexers={availableIndexers}
         selectedSearchIndexerIds={selectedSearchIndexerIds}
+        includeHidden={includeHidden}
         filterState={advancedFilter}
         onFilterChange={setAdvancedFilter}
         onSelectedSearchIndexersChange={setSelectedSearchIndexerIds}
+        onIncludeHiddenChange={handleIncludeHiddenChange}
         onSearchSelectedIndexers={handleSearchSelectedIndexers}
         onSaveCustomFilter={handleSaveCustomFilter}
       />

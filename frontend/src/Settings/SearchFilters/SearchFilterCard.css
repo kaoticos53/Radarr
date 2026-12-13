@@ -1,0 +1,60 @@
+.card {
+  composes: card from '~Components/Card.css';
+
+  width: 320px;
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.name {
+  @add-mixin truncate;
+
+  margin-right: 8px;
+  font-weight: 300;
+  font-size: 20px;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.actionButton {
+  composes: button from '~Components/Link/IconButton.css';
+
+  height: 30px;
+}
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+  pointer-events: all;
+}
+
+.badge {
+  composes: label from '~Components/Label.css';
+
+  margin-right: 4px;
+  margin-bottom: 4px;
+}
+
+.summaryList {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.summaryLabel {
+  @add-mixin truncate;
+  composes: label from '~Components/Label.css';
+
+  margin-right: 4px;
+  margin-bottom: 4px;
+  max-width: 100%;
+}

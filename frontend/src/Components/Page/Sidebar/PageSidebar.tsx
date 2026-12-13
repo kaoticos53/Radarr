@@ -134,6 +134,10 @@ const LINKS: SidebarItem[] = [
         to: '/settings/customformats',
       },
       {
+        title: () => translate('SearchFilters'),
+        to: '/settings/searchfilters',
+      },
+      {
         title: () => translate('Indexers'),
         to: '/settings/indexers',
       },

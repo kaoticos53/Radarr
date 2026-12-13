@@ -42,6 +42,7 @@ using NzbDrone.Core.Profiles.Releases;
 using NzbDrone.Core.Qualities;
 using NzbDrone.Core.RemotePathMappings;
 using NzbDrone.Core.RootFolders;
+using NzbDrone.Core.SearchFilters;
 using NzbDrone.Core.Tags;
 using NzbDrone.Core.ThingiProvider;
 using NzbDrone.Core.Update.History;
@@ -179,6 +180,8 @@ namespace NzbDrone.Core.Datastore
             Mapper.Entity<MovieCollection>("Collections").RegisterModel();
 
             Mapper.Entity<AutoTagging.AutoTag>("AutoTagging").RegisterModel();
+
+            Mapper.Entity<SearchFilter>("SearchFilters").RegisterModel();
         }
 
         private static void RegisterMappers()

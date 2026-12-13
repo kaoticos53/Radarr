@@ -265,3 +265,4 @@ classDiagram
 | `MovieMetadata` | `MovieMetadata` | Ignora `Translations` (join manual cuando aplica) |
 | `MovieCollection` | `Collections` | — |
 | `AutoTag` | `AutoTagging` | — |
+| `SearchFilter` | `SearchFilters` | Migración `244_add_search_filters`; `Criteria`, `IndexerIds` y `Tags` serializados como JSON (`[SPEC-0003]`) |
